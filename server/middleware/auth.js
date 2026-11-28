@@ -1,19 +1,28 @@
 import jwt from "jsonwebtoken";
+import config from "../config.js";
+import { unauthorized } from "../errors.js";
 
-const SECRET = "supersecretkey";
-
+// Expects "Authorization: Bearer <token>". Any problem (missing header, wrong scheme,
+// bad signature, expired, unexpected payload) is a 401.
 export const authenticate = (req, res, next) => {
-  const token = req.headers.authorization;
+  const header = req.get("authorization");
+  const match = typeof header === "string" ? /^Bearer (\S+)$/.exec(header) : null;
+  if (!match) return next(unauthorized());
 
-  if (!token) {
-    return res.status(401).json({ error: "Access denied" });
-  }
-
+  let payload;
   try {
-    const decoded = jwt.verify(token, SECRET);
-    req.user = decoded;
-    next();
+    payload = jwt.verify(match[1], config.jwtSecret, { algorithms: ["HS256"] });
   } catch {
-    res.status(400).json({ error: "Invalid token" });
+    return next(unauthorized("Invalid or expired token"));
   }
+
+  if (typeof payload?.userId !== "string" || payload.userId === "") {
+    return next(unauthorized("Invalid or expired token"));
+  }
+
+  req.userId = payload.userId;
+  next();
 };
+
+export const signToken = (userId) =>
+  jwt.sign({ userId }, config.jwtSecret, { algorithm: "HS256", expiresIn: config.jwtExpiresIn });

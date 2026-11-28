@@ -1,21 +1,31 @@
-const BASE_URL = "http://localhost:3000/api";
+const BASE_URL = import.meta.env.VITE_API_URL ?? "http://localhost:3000/api";
 
-export const loginUser = async (credentials) => {
-  const res = await fetch(`${BASE_URL}/users/login`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(credentials),
+// Sends a request to the API. Throws an Error carrying the server's message when the
+// response is not OK, so callers handle failures in their own try/catch.
+const request = async (path, { method = "GET", token, body } = {}) => {
+  const headers = {};
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  if (token) headers.Authorization = `Bearer ${token}`;
+
+  const res = await fetch(`${BASE_URL}${path}`, {
+    method,
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
   });
 
-  return res.json();
+  const data = res.status === 204 ? null : await res.json().catch(() => null);
+
+  if (!res.ok) {
+    const error = new Error(data?.error ?? `Request failed (${res.status})`);
+    error.status = res.status;
+    error.details = data?.details;
+    throw error;
+  }
+
+  return data;
 };
 
-export const getTasks = async (token) => {
-  const res = await fetch(`${BASE_URL}/tasks`, {
-    headers: {
-      Authorization: token,
-    },
-  });
+export const loginUser = (credentials) =>
+  request("/users/login", { method: "POST", body: credentials });
 
-  return res.json();
-};
+export const getTasks = (token) => request("/tasks", { token });

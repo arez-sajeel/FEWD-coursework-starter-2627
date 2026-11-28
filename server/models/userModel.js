@@ -1,18 +1,22 @@
+import { randomUUID } from "node:crypto";
 import { userDB } from "../db/database.js";
-import { v4 as uuidv4 } from "uuid";
+import { conflict } from "../errors.js";
 
-export const createUser = async ({ username, password }) => {
-  const existing = await userDB.findOne({ username });
+const toPublicUser = (user) => ({ id: user._id, username: user.username });
 
-  if (existing) throw new Error("User exists");
-
-  const user = {
-    _id: uuidv4(),
-    username,
-    password,
-  };
-
-  return userDB.insert(user);
+// `passwordHash` must already be hashed. The unique index on username rejects
+// duplicates atomically, which avoids the race in a find-then-insert check.
+export const createUser = async ({ username, passwordHash }) => {
+  try {
+    const user = await userDB.insert({ _id: randomUUID(), username, password: passwordHash });
+    return toPublicUser(user);
+  } catch (err) {
+    if (err.errorType === "uniqueViolated") throw conflict("Username is already taken");
+    throw err;
+  }
 };
 
-export const findUser = ({ username }) => userDB.findOne({ username });
+// Returns the stored record including the hash. Only the login route should use it.
+export const findUserForLogin = (username) => userDB.findOne({ username });
+
+export const countUsers = () => userDB.count({});

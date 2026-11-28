@@ -1,61 +1,53 @@
 import express from "express";
-
-import {
-  createTask,
-  getTasksByUser,
-  updateTask,
-  deleteTask,
-  updateStatus,
-} from "../models/taskModel.js";
-
 import { authenticate } from "../middleware/auth.js";
+import { notFound } from "../errors.js";
+import { listTasks, getTask, createTask, updateTask, deleteTask } from "../models/taskModel.js";
+import { validateTask, validateStatus, validateFilters } from "../validation/taskValidation.js";
 
 const router = express.Router();
 
-// ✅ CREATE TASK
-router.post("/", authenticate, async (req, res) => {
-  try {
-    const task = await createTask({
-      ...req.body,
-      userId: req.userId,
-    });
+// Every task route requires a logged-in user.
+router.use(authenticate);
 
-    res.json(task);
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
+const TASK_NOT_FOUND = "Task not found";
+
+router.get("/", async (req, res) => {
+  const filters = validateFilters(req.query);
+  res.json(await listTasks(req.userId, filters));
 });
 
-// ✅ GET USER TASKS
-router.get("/", authenticate, async (req, res) => {
-  try {
-    const tasks = await getTasksByUser(req.user.userId);
-    res.json(tasks);
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
+router.get("/:id", async (req, res) => {
+  const task = await getTask(req.userId, req.params.id);
+  if (!task) throw notFound(TASK_NOT_FOUND);
+  res.json(task);
 });
 
-// ✅ UPDATE TASK
-router.put("/:id", authenticate, async (req, res) => {
-  await updateTask(req.params.id, req.body);
-  res.json({ message: "Updated" });
+router.post("/", async (req, res) => {
+  const fields = validateTask(req.body);
+  res.status(201).json(await createTask(req.userId, fields));
 });
 
-// ✅ DELETE TASK
-router.delete("/:id", authenticate, async (req, res) => {
-  await deleteTask(req.params.id);
-  res.json({ message: "Deleted" });
-});
+router.put("/:id", async (req, res) => {
+  const existing = await getTask(req.userId, req.params.id);
+  if (!existing) throw notFound(TASK_NOT_FOUND);
 
-// ✅ CHANGE STATUS
+  const fields = validateTask(req.body, { existing });
+  const updated = await updateTask(req.userId, req.params.id, fields);
+  if (!updated) throw notFound(TASK_NOT_FOUND);
+  res.json(updated);
+});
 
 router.patch("/:id/status", async (req, res) => {
-  const { status } = req.body;
+  const status = validateStatus(req.body);
+  const updated = await updateTask(req.userId, req.params.id, { status });
+  if (!updated) throw notFound(TASK_NOT_FOUND);
+  res.json(updated);
+});
 
-  await updateStatus(req.params.id, status);
-
-  res.json({ message: "Status updated" });
+router.delete("/:id", async (req, res) => {
+  const removed = await deleteTask(req.userId, req.params.id);
+  if (removed === 0) throw notFound(TASK_NOT_FOUND);
+  res.status(204).end();
 });
 
 export default router;
