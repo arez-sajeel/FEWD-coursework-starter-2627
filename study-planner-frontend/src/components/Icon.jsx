@@ -61,6 +61,19 @@ const PATHS = {
     </>
   ),
   refresh: <path d="M20 12a8 8 0 1 1-2.6-5.9M20 4.5v4.5h-4.5" />,
+  plus: <path d="M12 5v14M5 12h14" />,
+  edit: (
+    <>
+      <path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4Z" />
+      <path d="m13.5 6.5 4 4" />
+    </>
+  ),
+  trash: (
+    <>
+      <path d="M4.5 7h15M10 11v6M14 11v6" />
+      <path d="M6 7l1 12a2 2 0 0 0 2 1.8h6a2 2 0 0 0 2-1.8L18 7M9 7V4.8A.8.8 0 0 1 9.8 4h4.4a.8.8 0 0 1 .8.8V7" />
+    </>
+  ),
   compass: (
     <>
       <circle cx="12" cy="12" r="9" />

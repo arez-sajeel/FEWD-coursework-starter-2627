@@ -1,0 +1,23 @@
+.message {
+  padding: var(--space-2) var(--space-5) 0;
+  color: var(--color-muted);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap-reverse;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding: var(--space-5);
+}
+
+/* On a narrow screen the two buttons share the row. */
+.actions > * {
+  flex: 1 1 8rem;
+}
+
+@media (min-width: 40rem) {
+  .actions > * {
+    flex: none;
+  }
+}

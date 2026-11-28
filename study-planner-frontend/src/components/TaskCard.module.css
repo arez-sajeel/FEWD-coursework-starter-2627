@@ -1,0 +1,189 @@
+.card {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-md);
+  overflow-wrap: anywhere;
+}
+
+.meta,
+.deadline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+
+.module {
+  overflow-wrap: anywhere;
+}
+
+/* A dot in the priority colour; the word is always there too. */
+.priority {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-weight: var(--weight-medium);
+}
+
+.priority::before {
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.priority[data-priority="low"] {
+  color: var(--priority-low);
+}
+
+.priority[data-priority="medium"] {
+  color: var(--priority-medium);
+}
+
+.priority[data-priority="high"] {
+  color: var(--priority-high);
+}
+
+.deadline {
+  gap: var(--space-1) var(--space-2);
+}
+
+.deadlineIcon {
+  flex: none;
+}
+
+.relative {
+  font-weight: var(--weight-semibold);
+  color: var(--color-text);
+}
+
+.relative[data-tone="overdue"] {
+  color: var(--color-danger);
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.status {
+  flex: 1 1 9rem;
+  min-height: var(--tap-target);
+  padding: 0 var(--space-3);
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+}
+
+.status[data-status="not-started"] {
+  background: var(--status-not-started-bg);
+  color: var(--status-not-started-fg);
+}
+
+.status[data-status="underway"] {
+  background: var(--status-underway-bg);
+  color: var(--status-underway-fg);
+}
+
+.status[data-status="completed"] {
+  background: var(--status-completed-bg);
+  color: var(--status-completed-fg);
+}
+
+.status:hover {
+  border-color: var(--color-border-strong);
+}
+
+/* Native option lists use the page colours, not the pill's. */
+.status option {
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+/* Phones: icon-only buttons so the status select and both actions share one row. The words
+   stay in the accessible name ("Edit Essay"); they are only hidden visually. */
+.action {
+  width: var(--tap-target);
+  padding: 0;
+  gap: 0;
+}
+
+.actionLabel {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (min-width: 30rem) {
+  .action {
+    width: auto;
+    padding: 0 var(--space-3);
+    gap: var(--space-2);
+  }
+
+  .actionLabel {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip: auto;
+  }
+}
+
+/* Completed: visibly done, but still readable and editable. */
+.card[data-status="completed"] {
+  background: var(--color-surface-sunken);
+  box-shadow: none;
+}
+
+.card[data-status="completed"] .title span {
+  text-decoration: line-through;
+  text-decoration-thickness: 1.5px;
+  color: var(--color-muted);
+}
+
+.doneIcon {
+  flex: none;
+  color: var(--color-success);
+}
+
+@media (min-width: 48rem) {
+  .card {
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    padding: var(--space-4) var(--space-5);
+  }
+
+  .status {
+    flex: none;
+    width: 9.5rem;
+  }
+}

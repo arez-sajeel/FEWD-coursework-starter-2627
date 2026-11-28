@@ -7,7 +7,7 @@ const classesFor = ({ variant, block, className }) =>
     .filter(Boolean)
     .join(" ");
 
-// variant: "primary" | "secondary" | "ghost". While `loading`, the button is disabled,
+// variant: "primary" | "secondary" | "ghost" | "danger". While `loading`, the button is disabled,
 // shows a spinner instead of its icon and is marked aria-busy.
 export function Button({
   variant = "primary",

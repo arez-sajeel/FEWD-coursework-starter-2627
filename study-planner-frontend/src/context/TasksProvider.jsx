@@ -72,8 +72,8 @@ export function TasksProvider({ children }) {
   );
 
   // Shows the change immediately, then swaps in the server's version. If the request
-  // fails, the old version comes back and an error toast explains. The returned promise
-  // still rejects, so a form can show field errors.
+  // fails, the old version comes back and an error toast explains (unless failureMessage
+  // returns null). The returned promise still rejects, so a form can show field errors.
   const applyOptimistic = useCallback(
     async (id, changes, send, failureMessage) => {
       const previous = tasksRef.current.find((task) => task._id === id);
@@ -86,20 +86,23 @@ export function TasksProvider({ children }) {
         return saved;
       } catch (err) {
         dispatch(taskReplaced(previous));
-        if (!isSessionError(err)) toast.error(`${failureMessage(previous)} ${err.message}`);
+        const message = failureMessage(previous, err);
+        if (message && !isSessionError(err)) toast.error(`${message} ${err.message}`);
         throw err;
       }
     },
     [toast]
   );
 
+  // A 400 with field `details` comes from the edit form, which shows each message on its
+  // field, so it does not also get a toast.
   const update = useCallback(
     (id, changes) =>
       applyOptimistic(
         id,
         changes,
         () => api.updateTask(token, id, changes),
-        (task) => `Could not save "${task.title}", so your change was undone.`
+        (task, err) => (err.details ? null : `Could not save "${task.title}", so your change was undone.`)
       ),
     [applyOptimistic, token]
   );

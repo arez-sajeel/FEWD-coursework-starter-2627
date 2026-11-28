@@ -35,6 +35,16 @@
   border-color: var(--color-accent);
 }
 
+.textarea {
+  min-height: 5.5rem;
+  line-height: var(--leading-normal);
+  resize: vertical;
+}
+
+.select {
+  cursor: pointer;
+}
+
 .invalid,
 .invalid:hover {
   border-color: var(--color-danger);

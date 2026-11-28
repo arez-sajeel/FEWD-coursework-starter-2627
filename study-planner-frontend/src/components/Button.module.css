@@ -53,6 +53,16 @@
   color: var(--color-text);
 }
 
+.danger {
+  background: var(--color-danger);
+  color: var(--color-on-accent);
+}
+
+.danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-danger) 85%, var(--color-text));
+  color: var(--color-on-accent);
+}
+
 .block {
   width: 100%;
 }

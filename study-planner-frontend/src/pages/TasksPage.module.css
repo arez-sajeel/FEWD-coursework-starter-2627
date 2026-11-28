@@ -1,3 +1,16 @@
 .retry {
   margin-top: var(--space-3);
 }
+
+.summary {
+  margin-bottom: var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+
+.list {
+  display: grid;
+  gap: var(--space-3);
+  padding: 0;
+  list-style: none;
+}

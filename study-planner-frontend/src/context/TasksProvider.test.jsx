@@ -119,6 +119,21 @@ describe("TasksProvider", () => {
     expect(errorToasts()).toHaveTextContent("Internal server error");
   });
 
+  it("rolls an update back without a toast when the server returns field errors (the form shows them)", async () => {
+    apiWith(({ method }) =>
+      method === "PUT"
+        ? jsonResponse(400, { error: "title is required", details: { title: "title is required" } })
+        : undefined
+    );
+    const { user } = renderTasks();
+    await screen.findByRole("list", { name: "Tasks" });
+
+    await user.click(screen.getByRole("button", { name: "Rename first" }));
+
+    await waitFor(() => expect(listedTasks()[0]).toBe("Essay (not-started)"));
+    expect(errorToasts()).toBeEmptyDOMElement();
+  });
+
   it("rolls a status change back and shows an error toast when it fails", async () => {
     const patch = deferred();
     apiWith(({ method, path }) =>

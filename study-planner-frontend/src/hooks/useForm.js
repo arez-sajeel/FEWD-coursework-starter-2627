@@ -16,19 +16,24 @@ const fieldErrorsFrom = (details, fields) => {
 };
 
 // Shared form behaviour: controlled values, client-side validation before sending,
-// field-level and form-level errors, a submitting flag, and focus on the first invalid field.
+// field-level and form-level errors, a submitting flag, focus on the first invalid field,
+// and isDirty (any value differs from the one the form started with).
 //
 // validate(values)   -> { field: message } (empty object when valid)
 // onSubmit(values)   -> promise; a rejection is shown as errors
 // mapError(error)    -> optional { field: message } for errors without server `details`
 //                       (e.g. 409 "Username is already taken" belongs to the username field)
 export function useForm({ initialValues, validate, onSubmit, mapError }) {
+  // The first initialValues are kept for the dirty check, even if the caller re-renders
+  // with a new object.
+  const [startValues] = useState(initialValues);
   const [values, setValues] = useState(initialValues);
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const fieldElements = useRef({});
-  const fieldNames = Object.keys(initialValues);
+  const fieldNames = Object.keys(startValues);
+  const isDirty = fieldNames.some((name) => values[name] !== startValues[name]);
 
   const focusFirstError = (fieldErrors) => {
     const first = fieldNames.find((name) => fieldErrors[name]);
@@ -83,5 +88,5 @@ export function useForm({ initialValues, validate, onSubmit, mapError }) {
     }
   };
 
-  return { values, errors, formError, submitting, handleChange, handleSubmit, fieldRef };
+  return { values, errors, formError, submitting, isDirty, handleChange, handleSubmit, fieldRef };
 }
