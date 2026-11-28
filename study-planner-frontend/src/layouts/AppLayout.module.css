@@ -1,0 +1,95 @@
+/* Mobile first: sticky top bar (brand + account) and a fixed bottom tab bar (nav). */
+.shell {
+  min-height: 100dvh;
+}
+
+.sidebar {
+  position: sticky;
+  z-index: 20;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  height: var(--topbar-height);
+  padding: 0 var(--space-4);
+  /* Solid, not a blurred translucent bar: backdrop-filter would make this header the
+     containing block for the position: fixed nav inside it, pinning the tab bar to the top. */
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.nav {
+  position: fixed;
+  z-index: 20;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-border);
+}
+
+.navList {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  height: var(--tabbar-height);
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  list-style: none;
+}
+
+.main {
+  padding: var(--space-6) var(--space-4)
+    calc(var(--tabbar-height) + var(--space-8) + env(safe-area-inset-bottom));
+}
+
+.content {
+  max-width: var(--content-max);
+  margin: 0 auto;
+}
+
+/* Desktop: the header becomes a full-height left sidebar and the nav sits inside it. */
+@media (min-width: 56.25rem) {
+  .shell {
+    display: grid;
+    grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+  }
+
+  .sidebar {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 0;
+    height: 100dvh;
+    padding: var(--space-5) var(--space-3) var(--space-4);
+    background: var(--color-surface);
+    border-right: 1px solid var(--color-border);
+    border-bottom: 0;
+  }
+
+  .brand {
+    padding: 0 var(--space-2);
+  }
+
+  .nav {
+    position: static;
+    flex: 1;
+    margin-top: var(--space-6);
+    padding: 0;
+    background: none;
+    border-top: 0;
+  }
+
+  .navList {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    height: auto;
+    padding: 0;
+  }
+
+  .main {
+    padding: var(--space-10) var(--space-10) var(--space-12);
+  }
+}

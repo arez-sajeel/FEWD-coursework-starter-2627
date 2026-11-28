@@ -4,7 +4,20 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>study-planner-frontend</title>
+    <meta name="description" content="Plan coursework, track deadlines and see what to study next." />
+    <title>Study Planner</title>
+    <script>
+      // Applies a saved light/dark choice before the first paint, so the page never
+      // flashes the wrong theme. "system" is stored as no attribute (CSS follows the OS).
+      try {
+        const theme = localStorage.getItem("studyPlanner.theme");
+        if (theme === "light" || theme === "dark") {
+          document.documentElement.dataset.theme = theme;
+        }
+      } catch {
+        // Storage can be blocked (e.g. privacy settings); the system theme still applies.
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

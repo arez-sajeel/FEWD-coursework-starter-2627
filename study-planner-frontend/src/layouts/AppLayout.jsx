@@ -1,0 +1,58 @@
+import { useRef } from "react";
+import { Outlet } from "react-router";
+import { AccountMenu } from "../components/AccountMenu";
+import { Brand } from "../components/Brand";
+import { NavItem } from "../components/NavItem";
+import { SkipLink } from "../components/SkipLink";
+import { useAuth } from "../hooks/useAuth";
+import { useFocusHeadingOnNavigate } from "../hooks/useFocusHeadingOnNavigate";
+import { useToast } from "../hooks/useToast";
+import styles from "./AppLayout.module.css";
+
+const NAV_ITEMS = [
+  { to: "/dashboard", label: "Dashboard", icon: "dashboard" },
+  { to: "/tasks", label: "Tasks", icon: "tasks" },
+  { to: "/calendar", label: "Calendar", icon: "calendar" },
+  { to: "/board", label: "Board", icon: "board" },
+];
+
+// The shell around every logged-in page. One set of elements serves both layouts:
+// mobile-first it is a top bar plus a bottom tab bar; from 900px wide the CSS turns
+// the same header into a left sidebar.
+export function AppLayout() {
+  const { username, logout } = useAuth();
+  const toast = useToast();
+  const mainRef = useRef(null);
+  useFocusHeadingOnNavigate(mainRef);
+
+  // No navigate() here: once the session is gone, RequireAuth redirects to /login (the
+  // same path as an expired session), remembering this page for the next login.
+  const handleLogout = () => {
+    logout();
+    toast.success("You have logged out.");
+  };
+
+  return (
+    <div className={styles.shell}>
+      <SkipLink />
+      <header className={styles.sidebar}>
+        <Brand className={styles.brand} />
+        <nav aria-label="Main" className={styles.nav}>
+          <ul className={styles.navList}>
+            {NAV_ITEMS.map((item) => (
+              <li key={item.to}>
+                <NavItem {...item} />
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <AccountMenu username={username} onLogout={handleLogout} />
+      </header>
+      <main id="main" ref={mainRef} tabIndex={-1} className={styles.main}>
+        <div className={styles.content}>
+          <Outlet />
+        </div>
+      </main>
+    </div>
+  );
+}
