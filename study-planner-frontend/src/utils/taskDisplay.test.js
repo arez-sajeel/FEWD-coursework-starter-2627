@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { deadlineStatus, moduleSuggestions, sortByDeadline } from "./taskDisplay";
+import { deadlineStatus, moduleSuggestions } from "./taskDisplay";
 
 const TODAY = "2026-11-28";
 const due = (deadline, status = "not-started") => ({ deadline, status });
@@ -22,31 +22,6 @@ describe("deadlineStatus", () => {
 
   it("never calls a completed task overdue", () => {
     expect(deadlineStatus(due("2026-11-20", "completed"), TODAY)).toEqual({ label: null, tone: "done" });
-  });
-});
-
-describe("sortByDeadline", () => {
-  const task = (title, deadline, priority = "medium") => ({ title, deadline, priority });
-
-  it("puts the nearest deadline first", () => {
-    const tasks = [task("C", "2026-12-10"), task("A", "2026-11-01"), task("B", "2026-12-01")];
-    expect(sortByDeadline(tasks).map((t) => t.title)).toEqual(["A", "B", "C"]);
-  });
-
-  it("breaks ties by priority, then title", () => {
-    const tasks = [
-      task("Zed", "2026-12-01", "low"),
-      task("Beta", "2026-12-01", "high"),
-      task("Alpha", "2026-12-01", "high"),
-      task("Mid", "2026-12-01", "medium"),
-    ];
-    expect(sortByDeadline(tasks).map((t) => t.title)).toEqual(["Alpha", "Beta", "Mid", "Zed"]);
-  });
-
-  it("does not change the original array", () => {
-    const tasks = [task("B", "2026-12-02"), task("A", "2026-12-01")];
-    sortByDeadline(tasks);
-    expect(tasks.map((t) => t.title)).toEqual(["B", "A"]);
   });
 });
 

@@ -69,6 +69,17 @@
   gap: var(--space-1) var(--space-2);
 }
 
+/* Why the task matched a search when the match is in a field the card does not show. */
+.snippet {
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+  overflow-wrap: anywhere;
+}
+
+.snippetLabel {
+  font-weight: var(--weight-semibold);
+}
+
 .deadlineIcon {
   flex: none;
 }

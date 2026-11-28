@@ -1,4 +1,5 @@
-// Pure helpers for showing tasks: labels, the deadline wording and the list order.
+// Pure helpers for showing tasks: labels, the deadline wording and module suggestions.
+// Sorting and filtering are in taskFilters.js.
 import { daysBetween, todayString } from "./dates";
 
 export const STATUS_LABELS = {
@@ -13,7 +14,8 @@ export const PRIORITY_LABELS = {
   high: "High",
 };
 
-const PRIORITY_RANK = { high: 0, medium: 1, low: 2 };
+// Highest priority first when sorting.
+export const PRIORITY_RANK = { high: 0, medium: 1, low: 2 };
 
 const plural = (count, word) => `${count} ${word}${count === 1 ? "" : "s"}`;
 
@@ -28,16 +30,6 @@ export const deadlineStatus = (task, today = todayString()) => {
   if (days === 1) return { label: "Due tomorrow", tone: "soon" };
   return { label: `Due in ${plural(days, "day")}`, tone: "normal" };
 };
-
-// Nearest deadline first; on the same day, higher priority first, then by title.
-// Returns a new array (never sorts the provider's list in place).
-export const sortByDeadline = (tasks) =>
-  [...tasks].sort(
-    (a, b) =>
-      a.deadline.localeCompare(b.deadline) ||
-      (PRIORITY_RANK[a.priority] ?? 1) - (PRIORITY_RANK[b.priority] ?? 1) ||
-      a.title.localeCompare(b.title)
-  );
 
 // The modules the user has already used, for the form's suggestions: trimmed, without
 // blanks or case-only duplicates (the first spelling wins), alphabetical.

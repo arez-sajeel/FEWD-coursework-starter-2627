@@ -1,0 +1,67 @@
+/* Mobile first: the groups sit side by side where they fit, one per row on a phone. */
+.filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: var(--space-5) var(--space-6);
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.group {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.legend {
+  margin-bottom: var(--space-1);
+  padding: 0;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+}
+
+.options {
+  display: grid;
+}
+
+/* The whole row is clickable and at least a tap target tall. */
+.option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.25rem;
+  font-size: var(--text-base);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.option input {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 0;
+  accent-color: var(--color-accent);
+  cursor: pointer;
+}
+
+.range {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+@media (pointer: coarse) {
+  .option {
+    min-height: var(--tap-target);
+  }
+}
+
+/* Wide screens: a single column beside the list. */
+@media (min-width: 75rem) {
+  .filters {
+    grid-template-columns: 1fr;
+  }
+}

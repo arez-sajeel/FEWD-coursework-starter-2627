@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { jsonResponse, stubFetch } from "../test/helpers";
-import { renderApp, validSession } from "../test/renderApp";
+import { jsonResponse } from "../test/helpers";
+import { card, cardNames, renderTasksPage, serveTasks } from "../test/tasks";
 
 // Today is pinned to Saturday 28 November 2026 so the deadline labels are predictable.
 // Only Date is faked; user-event's own timers stay real.
@@ -10,69 +10,12 @@ beforeEach(() => {
   vi.setSystemTime(new Date(2026, 10, 28, 10, 0));
 });
 
-const task = (overrides) => ({
-  module: "General",
-  description: "",
-  startDate: null,
-  priority: "medium",
-  status: "not-started",
-  estimatedHours: 0,
-  actualHours: 0,
-  tags: [],
-  notes: "",
-  ...overrides,
-});
-
-const TASKS = [
-  task({ _id: "t1", title: "Essay", module: "English", deadline: "2026-12-01", priority: "high" }),
-  task({ _id: "t2", title: "Lab report", module: "Chemistry", deadline: "2026-11-26", status: "underway" }),
-  task({ _id: "t3", title: "Revision", module: "Maths", deadline: "2026-11-28", status: "completed" }),
-];
-
-const findTask = (tasks, path) => tasks.find((t) => path.startsWith(`/api/tasks/${t._id}`));
-
-// A small in-memory API. `override(request)` can answer a request first (e.g. with an error).
-const serveTasks = ({ tasks = TASKS, override } = {}) => {
-  const requests = [];
-  stubFetch(async (request) => {
-    const { method, path, body } = request;
-    if (method !== "GET") requests.push({ method, path, body });
-    const custom = await override?.(request);
-    if (custom) return custom;
-
-    if (method === "GET" && path === "/api/tasks") return jsonResponse(200, tasks);
-    if (method === "POST" && path === "/api/tasks") return jsonResponse(201, task({ _id: "new-1", ...body }));
-    const existing = findTask(tasks, path);
-    if (!existing) return undefined;
-    if (method === "PUT") return jsonResponse(200, { ...existing, ...body });
-    if (method === "PATCH") return jsonResponse(200, { ...existing, status: body.status });
-    if (method === "DELETE") return jsonResponse(204);
-    return undefined;
-  });
-  return requests;
-};
-
-const renderTasksPage = async () => {
-  const result = renderApp({ route: "/tasks", session: validSession() });
-  await screen.findByRole("heading", { name: "Tasks", level: 1 });
-  await waitFor(() => expect(screen.queryByText("Loading your tasks…")).not.toBeInTheDocument());
-  return result;
-};
-
-const cardNames = () =>
-  within(screen.getByRole("list", { name: "Tasks" }))
-    .getAllByRole("article")
-    .map((card) => card.getAttribute("aria-labelledby"))
-    .map((id) => document.getElementById(id).textContent);
-
-const card = (name) => screen.getByRole("article", { name });
-
 describe("TasksPage list", () => {
-  it("lists tasks nearest deadline first with friendly relative deadlines", async () => {
+  it("lists tasks nearest deadline first, completed ones last, with friendly relative deadlines", async () => {
     serveTasks();
     await renderTasksPage();
 
-    expect(cardNames()).toEqual(["Lab report", "Revision (completed)", "Essay"]);
+    expect(cardNames()).toEqual(["Lab report", "Essay", "Revision (completed)"]);
     expect(within(card("Lab report")).getByText("Overdue by 2 days")).toBeInTheDocument();
     expect(within(card("Essay")).getByText("Due in 3 days")).toBeInTheDocument();
     expect(within(card("Essay")).getByText("Tue 1 Dec")).toHaveAttribute("datetime", "2026-12-01");
@@ -138,7 +81,7 @@ describe("TasksPage create and edit", () => {
       },
     ]);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(cardNames()).toEqual(["Lab report", "Revision (completed)", "Group project", "Essay"]);
+    expect(cardNames()).toEqual(["Lab report", "Group project", "Essay", "Revision (completed)"]);
     expect(within(card("Group project")).getByText("Due in 2 days")).toBeInTheDocument();
   });
 
@@ -286,7 +229,7 @@ describe("TasksPage delete", () => {
 
     expect(await screen.findByText('Task "Lab report" deleted.')).toBeInTheDocument();
     expect(requests).toEqual([{ method: "DELETE", path: "/api/tasks/t2", body: undefined }]);
-    expect(cardNames()).toEqual(["Revision (completed)", "Essay"]);
+    expect(cardNames()).toEqual(["Essay", "Revision (completed)"]);
     // The card's button is gone, so focus moves somewhere sensible.
     await waitFor(() => expect(screen.getByRole("button", { name: "New task" })).toHaveFocus());
   });
