@@ -1,0 +1,145 @@
+/* A compact task button. Colour follows status and priority, and every colour has a shape
+   or text alongside it: the status icon, the priority meter, and strikethrough when done. */
+.chip {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  width: 100%;
+  min-width: 0;
+  padding: 2px var(--space-1) 2px 6px;
+  border: 1px solid transparent;
+  border-left: 3px solid var(--chip-priority);
+  border-radius: 6px;
+  background: var(--chip-bg);
+  color: var(--chip-fg);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-tight);
+  text-align: left;
+  cursor: pointer;
+}
+
+.chip:hover {
+  border-color: var(--color-border-strong);
+  border-left-color: var(--chip-priority);
+}
+
+.chip[draggable="true"] {
+  cursor: grab;
+}
+
+.chip[data-status="not-started"] {
+  --chip-bg: var(--status-not-started-bg);
+  --chip-fg: var(--status-not-started-fg);
+}
+
+.chip[data-status="underway"] {
+  --chip-bg: var(--status-underway-bg);
+  --chip-fg: var(--status-underway-fg);
+}
+
+.chip[data-status="completed"] {
+  --chip-bg: var(--status-completed-bg);
+  --chip-fg: var(--status-completed-fg);
+}
+
+.chip[data-priority="low"] {
+  --chip-priority: var(--priority-low);
+}
+
+.chip[data-priority="medium"] {
+  --chip-priority: var(--priority-medium);
+}
+
+.chip[data-priority="high"] {
+  --chip-priority: var(--priority-high);
+}
+
+.chip[data-overdue] {
+  --chip-bg: var(--color-danger-soft);
+  --chip-fg: var(--color-danger);
+}
+
+.statusIcon {
+  flex: none;
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chip[data-status="completed"] .title {
+  text-decoration: line-through;
+  opacity: 0.85;
+}
+
+/* The mobile day list: a full-width row with room for the details. */
+.chip[data-variant="row"] {
+  gap: var(--space-2);
+  min-height: var(--tap-target);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  font-size: var(--text-base);
+}
+
+.chip[data-variant="row"] .title {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.meta {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-regular);
+}
+
+.meter {
+  display: inline-flex;
+  flex: none;
+  align-items: flex-end;
+  gap: 1px;
+  height: 10px;
+}
+
+.meterBar {
+  width: 3px;
+  border-radius: 1px;
+  background: currentColor;
+  opacity: 0.25;
+}
+
+.meterBar:nth-child(1) {
+  height: 4px;
+}
+
+.meterBar:nth-child(2) {
+  height: 7px;
+}
+
+.meterBar:nth-child(3) {
+  height: 10px;
+}
+
+.meterBar[data-filled] {
+  opacity: 1;
+}
+
+.meter[data-priority="low"] {
+  color: var(--priority-low);
+}
+
+.meter[data-priority="medium"] {
+  color: var(--priority-medium);
+}
+
+.meter[data-priority="high"] {
+  color: var(--priority-high);
+}

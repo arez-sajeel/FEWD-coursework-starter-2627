@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { Outlet } from "react-router";
+import { Outlet, useLocation } from "react-router";
 import { AccountMenu } from "../components/AccountMenu";
 import { Brand } from "../components/Brand";
 import { NavItem } from "../components/NavItem";
@@ -7,13 +7,16 @@ import { SkipLink } from "../components/SkipLink";
 import { useAuth } from "../hooks/useAuth";
 import { useFocusHeadingOnNavigate } from "../hooks/useFocusHeadingOnNavigate";
 import { useToast } from "../hooks/useToast";
+import { parseTaskQuery, toTaskQuery } from "../utils/taskQuery";
 import styles from "./AppLayout.module.css";
 
+// The task views share one set of search and filters (see useTaskCriteria), so their links
+// carry the current ones: switching from Tasks to Calendar keeps the filtered view.
 const NAV_ITEMS = [
   { to: "/dashboard", label: "Dashboard", icon: "dashboard" },
-  { to: "/tasks", label: "Tasks", icon: "tasks" },
-  { to: "/calendar", label: "Calendar", icon: "calendar" },
-  { to: "/board", label: "Board", icon: "board" },
+  { to: "/tasks", label: "Tasks", icon: "tasks", taskView: true },
+  { to: "/calendar", label: "Calendar", icon: "calendar", taskView: true },
+  { to: "/board", label: "Board", icon: "board", taskView: true },
 ];
 
 // The shell around every logged-in page. One set of elements serves both layouts:
@@ -24,6 +27,10 @@ export function AppLayout() {
   const toast = useToast();
   const mainRef = useRef(null);
   useFocusHeadingOnNavigate(mainRef);
+  // Parsed and written back, so only valid criteria travel and a view's own parameters (the
+  // calendar's ?month) stay behind.
+  const { search } = useLocation();
+  const taskSearch = toTaskQuery(parseTaskQuery(search)).toString();
 
   // No navigate() here: once the session is gone, RequireAuth redirects to /login (the
   // same path as an expired session), remembering this page for the next login.
@@ -39,9 +46,9 @@ export function AppLayout() {
         <Brand className={styles.brand} />
         <nav aria-label="Main" className={styles.nav}>
           <ul className={styles.navList}>
-            {NAV_ITEMS.map((item) => (
+            {NAV_ITEMS.map(({ taskView, ...item }) => (
               <li key={item.to}>
-                <NavItem {...item} />
+                <NavItem {...item} search={taskView && taskSearch ? `?${taskSearch}` : ""} />
               </li>
             ))}
           </ul>

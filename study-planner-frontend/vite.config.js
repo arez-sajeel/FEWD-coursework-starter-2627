@@ -13,6 +13,11 @@ export default defineConfig({
   },
   test: {
     environment: "jsdom",
+    // UK time, so the tests around the clocks changing (late March, late October) are real.
+    env: { TZ: "Europe/London" },
+    // The page tests type and click through whole flows with user-event. With every test file
+    // running in parallel, some took just over Vitest's default 5 seconds on slower machines.
+    testTimeout: 15000,
     setupFiles: ["./src/test/setup.js"],
     restoreMocks: true,
     unstubGlobals: true,

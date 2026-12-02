@@ -10,7 +10,7 @@ import { deferred, jsonResponse, stubFetch } from "../test/helpers";
 import { storeSession, validSession } from "../test/renderApp";
 
 const TASKS = [
-  { _id: "t1", title: "Essay", status: "not-started" },
+  { _id: "t1", title: "Essay", status: "not-started", deadline: "2026-12-10" },
   { _id: "t2", title: "Lab report", status: "underway" },
   { _id: "t3", title: "Revision", status: "not-started" },
 ];
@@ -18,7 +18,7 @@ const TASKS = [
 // A minimal consumer: shows the list and offers buttons that call the provider's actions.
 // Rejections are caught here because the provider already reports them with a toast.
 function Probe() {
-  const { tasks, status, error, update, changeStatus, remove } = useTasks();
+  const { tasks, status, error, update, changeStatus, reschedule, remove } = useTasks();
   if (status === "error") return <p>Load error: {error}</p>;
   if (status !== "ready") return <p>Loading</p>;
 
@@ -27,7 +27,7 @@ function Probe() {
       <ul aria-label="Tasks">
         {tasks.map((task) => (
           <li key={task._id}>
-            {task.title} ({task.status})
+            {task.title} ({task.status}){task.deadline && ` due ${task.deadline}`}
           </li>
         ))}
       </ul>
@@ -36,6 +36,9 @@ function Probe() {
       </button>
       <button type="button" onClick={() => changeStatus("t3", "completed").catch(() => {})}>
         Complete third
+      </button>
+      <button type="button" onClick={() => reschedule("t1", "2026-12-18").catch(() => {})}>
+        Move first
       </button>
       <button type="button" onClick={() => remove("t2").catch(() => {})}>
         Delete second
@@ -80,7 +83,7 @@ describe("TasksProvider", () => {
 
     expect(screen.getByText("Loading")).toBeInTheDocument();
     expect(await screen.findByRole("list", { name: "Tasks" })).toBeInTheDocument();
-    expect(listedTasks()).toEqual(["Essay (not-started)", "Lab report (underway)", "Revision (not-started)"]);
+    expect(listedTasks()).toEqual(["Essay (not-started) due 2026-12-10", "Lab report (underway)", "Revision (not-started)"]);
   });
 
   it("exposes a load error", async () => {
@@ -97,10 +100,10 @@ describe("TasksProvider", () => {
     await screen.findByRole("list", { name: "Tasks" });
 
     await user.click(screen.getByRole("button", { name: "Rename first" }));
-    expect(listedTasks()[0]).toBe("Final essay (not-started)");
+    expect(listedTasks()[0]).toBe("Final essay (not-started) due 2026-12-10");
 
     put.resolve(jsonResponse(200, { ...TASKS[0], title: "Final essay", status: "underway" }));
-    await waitFor(() => expect(listedTasks()[0]).toBe("Final essay (underway)"));
+    await waitFor(() => expect(listedTasks()[0]).toBe("Final essay (underway) due 2026-12-10"));
     expect(errorToasts()).toBeEmptyDOMElement();
   });
 
@@ -111,10 +114,10 @@ describe("TasksProvider", () => {
     await screen.findByRole("list", { name: "Tasks" });
 
     await user.click(screen.getByRole("button", { name: "Rename first" }));
-    expect(listedTasks()[0]).toBe("Final essay (not-started)");
+    expect(listedTasks()[0]).toBe("Final essay (not-started) due 2026-12-10");
 
     put.resolve(jsonResponse(500, { error: "Internal server error" }));
-    await waitFor(() => expect(listedTasks()[0]).toBe("Essay (not-started)"));
+    await waitFor(() => expect(listedTasks()[0]).toBe("Essay (not-started) due 2026-12-10"));
     expect(errorToasts()).toHaveTextContent('Could not save "Essay", so your change was undone.');
     expect(errorToasts()).toHaveTextContent("Internal server error");
   });
@@ -130,8 +133,42 @@ describe("TasksProvider", () => {
 
     await user.click(screen.getByRole("button", { name: "Rename first" }));
 
-    await waitFor(() => expect(listedTasks()[0]).toBe("Essay (not-started)"));
+    await waitFor(() => expect(listedTasks()[0]).toBe("Essay (not-started) due 2026-12-10"));
     expect(errorToasts()).toBeEmptyDOMElement();
+  });
+
+  it("moves a task to another day at once and keeps it there when the server agrees", async () => {
+    const put = deferred();
+    apiWith(({ method, path }) => (method === "PUT" && path === "/api/tasks/t1" ? put.promise : undefined));
+    const { user } = renderTasks();
+    await screen.findByRole("list", { name: "Tasks" });
+
+    await user.click(screen.getByRole("button", { name: "Move first" }));
+    expect(listedTasks()[0]).toBe("Essay (not-started) due 2026-12-18");
+
+    put.resolve(jsonResponse(200, { ...TASKS[0], deadline: "2026-12-18" }));
+    await waitFor(() => expect(listedTasks()[0]).toBe("Essay (not-started) due 2026-12-18"));
+    expect(errorToasts()).toBeEmptyDOMElement();
+  });
+
+  it("puts a moved task back with a toast even when the server returns field errors", async () => {
+    apiWith(({ method }) =>
+      method === "PUT"
+        ? jsonResponse(400, {
+            error: "deadline cannot be in the past",
+            details: { deadline: "deadline cannot be in the past" },
+          })
+        : undefined
+    );
+    const { user } = renderTasks();
+    await screen.findByRole("list", { name: "Tasks" });
+
+    await user.click(screen.getByRole("button", { name: "Move first" }));
+
+    await waitFor(() => expect(listedTasks()[0]).toBe("Essay (not-started) due 2026-12-10"));
+    expect(errorToasts()).toHaveTextContent(
+      'Could not move "Essay", so it was put back. Deadline cannot be in the past.'
+    );
   });
 
   it("rolls a status change back and shows an error toast when it fails", async () => {
@@ -157,11 +194,11 @@ describe("TasksProvider", () => {
     await screen.findByRole("list", { name: "Tasks" });
 
     await user.click(screen.getByRole("button", { name: "Delete second" }));
-    expect(listedTasks()).toEqual(["Essay (not-started)", "Revision (not-started)"]);
+    expect(listedTasks()).toEqual(["Essay (not-started) due 2026-12-10", "Revision (not-started)"]);
 
     del.resolve(jsonResponse(204));
     await waitFor(() => expect(errorToasts()).toBeEmptyDOMElement());
-    expect(listedTasks()).toEqual(["Essay (not-started)", "Revision (not-started)"]);
+    expect(listedTasks()).toEqual(["Essay (not-started) due 2026-12-10", "Revision (not-started)"]);
   });
 
   it("restores a deleted task at its old position and shows an error toast when the delete fails", async () => {
@@ -171,12 +208,12 @@ describe("TasksProvider", () => {
     await screen.findByRole("list", { name: "Tasks" });
 
     await user.click(screen.getByRole("button", { name: "Delete second" }));
-    expect(listedTasks()).toEqual(["Essay (not-started)", "Revision (not-started)"]);
+    expect(listedTasks()).toEqual(["Essay (not-started) due 2026-12-10", "Revision (not-started)"]);
 
     del.resolve(jsonResponse(500, { error: "Internal server error" }));
     await waitFor(() =>
       expect(listedTasks()).toEqual([
-        "Essay (not-started)",
+        "Essay (not-started) due 2026-12-10",
         "Lab report (underway)",
         "Revision (not-started)",
       ])

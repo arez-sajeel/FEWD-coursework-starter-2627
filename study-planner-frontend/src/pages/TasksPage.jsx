@@ -1,29 +1,25 @@
-import { useCallback, useDeferredValue, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { Alert } from "../components/Alert";
 import { Button } from "../components/Button";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { EmptyState } from "../components/EmptyState";
-import { FilterChips } from "../components/FilterChips";
 import { PageHeading } from "../components/PageHeading";
-import { TaskFilters } from "../components/TaskFilters";
 import { TaskForm } from "../components/TaskForm";
 import { TaskList } from "../components/TaskList";
-import { TaskToolbar } from "../components/TaskToolbar";
+import { TaskViewLayout } from "../components/TaskViewLayout";
 import { useSlashShortcut } from "../hooks/useSlashShortcut";
-import { useTaskCriteria } from "../hooks/useTaskCriteria";
+import { HIDDEN_NOTE, useTaskEditor } from "../hooks/useTaskEditor";
+import { useTaskViewCriteria } from "../hooks/useTaskViewCriteria";
 import { useTasks } from "../hooks/useTasks";
 import { useToast } from "../hooks/useToast";
 import { useToday } from "../hooks/useToday";
-import { STATUS_LABELS, moduleSuggestions } from "../utils/taskDisplay";
+import { STATUS_LABELS } from "../utils/taskDisplay";
 import {
   clearFilters,
-  countPanelFilters,
   describeNoResults,
-  filterChips,
   filterTasks,
   hasActiveFilters,
   matchesCriteria,
-  restrictToModules,
   setHideCompleted,
   sortTasks,
 } from "../utils/taskFilters";
@@ -32,60 +28,40 @@ import styles from "./TasksPage.module.css";
 
 const countLabel = (count) => (count === 1 ? "1 task" : `${count} tasks`);
 
-const HIDDEN_NOTE = " It is hidden by your current filters.";
-
 // The task list with search, filters and sort (all kept in the URL), plus create, edit,
 // quick status change and delete.
 export function TasksPage() {
   const { tasks, status, error, reload, create, update, changeStatus, remove } = useTasks();
   const toast = useToast();
   const today = useToday();
-  const [urlCriteria, setCriteria] = useTaskCriteria();
-  // null, { mode: "create" } or { mode: "edit", taskId }
-  const [editor, setEditor] = useState(null);
+  const { criteria, deferredCriteria, setCriteria, handleSearch, modules, isStale } = useTaskViewCriteria(tasks);
   const [deletingId, setDeletingId] = useState(null);
-  const [filtersOpen, setFiltersOpen] = useState(false);
-  const filtersId = useId();
   // Where focus goes when the control that opened a dialog has gone (e.g. a deleted card).
   const newTaskRef = useRef(null);
   const searchRef = useRef(null);
   const summaryRef = useRef(null);
   useSlashShortcut(searchRef);
 
-  const modules = useMemo(() => moduleSuggestions(tasks), [tasks]);
-  // Modules the user does not have (an old bookmark or an edited URL) are ignored. Nothing
-  // below is shown or written back to the URL until the tasks have loaded.
-  const criteria = useMemo(() => restrictToModules(urlCriteria, modules), [urlCriteria, modules]);
+  const editor = useTaskEditor({
+    tasks,
+    criteria,
+    today,
+    create,
+    update,
+    moduleOptions: modules,
+    returnFocusRef: newTaskRef,
+  });
 
-  // The search box and chips use `criteria` and update at once; the list uses a deferred
-  // copy, which React re-renders in the background and abandons if the user types again.
-  // The URL's criteria are deferred (not `criteria`), so the list never lags behind the
-  // module list when the tasks arrive, only behind the URL.
-  const deferredUrlCriteria = useDeferredValue(urlCriteria);
-  const deferredCriteria = useMemo(
-    () => restrictToModules(deferredUrlCriteria, modules),
-    [deferredUrlCriteria, modules]
-  );
   const visibleTasks = useMemo(
     () => sortTasks(filterTasks(tasks, deferredCriteria, today), deferredCriteria.sort),
     [tasks, deferredCriteria, today]
   );
   const highlight = useMemo(() => searchTokens(deferredCriteria.q), [deferredCriteria.q]);
-  const chips = useMemo(() => filterChips(criteria, today), [criteria, today]);
   const filtering = hasActiveFilters(deferredCriteria) || deferredCriteria.hideCompleted;
-  const isStale = urlCriteria !== deferredUrlCriteria;
 
-  const editingTask = editor?.mode === "edit" ? tasks.find((task) => task._id === editor.taskId) : null;
   const deletingTask = tasks.find((task) => task._id === deletingId) ?? null;
-  // An edit whose task has disappeared (deleted elsewhere) is not shown as a create form.
-  const formOpen = editor?.mode === "create" || Boolean(editingTask);
 
-  const openCreate = () => setEditor({ mode: "create" });
-  const closeForm = () => setEditor(null);
-
-  // The first letter of a new search adds one history entry; the rest of the typing replaces
-  // it, so Back returns to the list as it was before searching, not one letter at a time.
-  const handleSearch = (q) => setCriteria({ ...criteria, q }, { replace: criteria.q !== "" });
+  const openCreate = () => editor.openCreate();
 
   const clearAll = () => {
     setCriteria(clearFilters(criteria));
@@ -95,19 +71,6 @@ export function TasksPage() {
   const showCompleted = () => {
     setCriteria(setHideCompleted(criteria, false));
     summaryRef.current?.focus();
-  };
-
-  const hiddenNote = (task) => (matchesCriteria(task, criteria, today) ? "" : HIDDEN_NOTE);
-
-  const saveTask = async (payload) => {
-    if (editingTask) {
-      const saved = await update(editingTask._id, payload);
-      toast.success(`Changes to "${saved.title}" saved.${hiddenNote(saved)}`);
-    } else {
-      const saved = await create(payload);
-      toast.success(`Task "${saved.title}" created.${hiddenNote(saved)}`);
-    }
-    closeForm();
   };
 
   // If the new status takes the task out of the current view, its card (and the select that
@@ -128,7 +91,6 @@ export function TasksPage() {
     [changeStatus, deferredCriteria, today, toast]
   );
 
-  const handleEdit = useCallback((task) => setEditor({ mode: "edit", taskId: task._id }), []);
   const handleDelete = useCallback((task) => setDeletingId(task._id), []);
 
   // The task disappears at once (optimistic); the success message waits for the server, so
@@ -194,89 +156,56 @@ export function TasksPage() {
       )}
 
       {status === "ready" && tasks.length > 0 && (
-        <div className={styles.layout}>
-          <div className={styles.toolbar}>
-            <TaskToolbar
-              criteria={criteria}
-              onSearch={handleSearch}
-              onChange={setCriteria}
-              searchRef={searchRef}
-              filterCount={countPanelFilters(criteria)}
-              filtersOpen={filtersOpen}
-              onToggleFilters={() => setFiltersOpen((open) => !open)}
-              panelId={filtersId}
-            />
-          </div>
-
-          <section id={filtersId} className={styles.filters} data-open={filtersOpen} aria-labelledby={`${filtersId}-title`}>
-            <h2 id={`${filtersId}-title`} className={styles.filtersTitle}>
-              Filters
-            </h2>
-            <TaskFilters criteria={criteria} modules={modules} onChange={setCriteria} />
-          </section>
-
-          <div className={styles.results}>
-            <FilterChips
-              chips={chips}
-              onRemove={(chip) => setCriteria(chip.remove(criteria))}
-              onClearAll={() => setCriteria(clearFilters(criteria))}
-              fallbackFocusRef={searchRef}
-            />
-
-            <p ref={summaryRef} tabIndex={-1} role="status" className={styles.summary}>
-              {summary}
-            </p>
-
-            {visibleTasks.length > 0 ? (
-              <div className={styles.listWrap} data-stale={isStale || undefined}>
-                <TaskList
-                  tasks={visibleTasks}
-                  today={today}
-                  highlight={highlight}
-                  onStatusChange={handleStatusChange}
-                  onEdit={handleEdit}
-                  onDelete={handleDelete}
-                />
-              </div>
-            ) : (
-              <EmptyState
-                icon="search"
-                title="No tasks match"
-                action={
-                  <div className={styles.noResultsActions}>
-                    {completedWouldMatch && (
-                      <Button variant="secondary" onClick={showCompleted}>
-                        Show completed tasks
-                      </Button>
-                    )}
-                    {hasActiveFilters(deferredCriteria) && (
-                      <Button icon="close" onClick={clearAll}>
-                        Clear search and filters
-                      </Button>
-                    )}
-                  </div>
-                }
-              >
-                <p>
-                  {describeNoResults(deferredCriteria, today)}
-                  {completedWouldMatch && " Some completed tasks match, but completed tasks are hidden."}
-                </p>
-              </EmptyState>
-            )}
-          </div>
-        </div>
+        <TaskViewLayout
+          criteria={criteria}
+          modules={modules}
+          today={today}
+          onChange={setCriteria}
+          onSearch={handleSearch}
+          searchRef={searchRef}
+          summary={summary}
+          summaryRef={summaryRef}
+        >
+          {visibleTasks.length > 0 ? (
+            <div className={styles.listWrap} data-stale={isStale || undefined}>
+              <TaskList
+                tasks={visibleTasks}
+                today={today}
+                highlight={highlight}
+                onStatusChange={handleStatusChange}
+                onEdit={editor.openEdit}
+                onDelete={handleDelete}
+              />
+            </div>
+          ) : (
+            <EmptyState
+              icon="search"
+              title="No tasks match"
+              action={
+                <div className={styles.noResultsActions}>
+                  {completedWouldMatch && (
+                    <Button variant="secondary" onClick={showCompleted}>
+                      Show completed tasks
+                    </Button>
+                  )}
+                  {hasActiveFilters(deferredCriteria) && (
+                    <Button icon="close" onClick={clearAll}>
+                      Clear search and filters
+                    </Button>
+                  )}
+                </div>
+              }
+            >
+              <p>
+                {describeNoResults(deferredCriteria, today)}
+                {completedWouldMatch && " Some completed tasks match, but completed tasks are hidden."}
+              </p>
+            </EmptyState>
+          )}
+        </TaskViewLayout>
       )}
 
-      {formOpen && (
-        <TaskForm
-          key={editingTask?._id ?? "new"}
-          task={editingTask}
-          moduleOptions={modules}
-          onSubmit={saveTask}
-          onClose={closeForm}
-          returnFocusRef={newTaskRef}
-        />
-      )}
+      {editor.form && <TaskForm key={editor.form.key} {...editor.form.props} />}
 
       {deletingTask && (
         <ConfirmDialog

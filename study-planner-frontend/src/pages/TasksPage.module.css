@@ -2,43 +2,6 @@
   margin-top: var(--space-3);
 }
 
-/* Mobile first: toolbar, then the filter panel (only while opened), then the results. */
-.layout {
-  display: grid;
-  gap: var(--space-4);
-}
-
-.filters {
-  display: none;
-  min-width: 0;
-}
-
-.filters[data-open="true"] {
-  display: block;
-}
-
-/* The Filters button already names the panel on smaller screens. */
-.filtersTitle {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
-
-.results {
-  display: grid;
-  align-content: start;
-  gap: var(--space-3);
-  min-width: 0;
-}
-
-.summary {
-  font-size: var(--text-sm);
-  color: var(--color-muted);
-}
-
 /* While the list is still showing the previous search, it is dimmed slightly. */
 .listWrap[data-stale] {
   opacity: 0.6;
@@ -50,31 +13,4 @@
   flex-wrap: wrap;
   justify-content: center;
   gap: var(--space-2);
-}
-
-/* Wide screens: the filter panel becomes a permanent column beside the list. */
-@media (min-width: 75rem) {
-  .layout {
-    grid-template-columns: 15rem minmax(0, 1fr);
-    align-items: start;
-    gap: var(--space-5) var(--space-6);
-  }
-
-  .toolbar {
-    grid-column: 1 / -1;
-  }
-
-  .filters {
-    display: block;
-  }
-
-  .filtersTitle {
-    position: static;
-    width: auto;
-    height: auto;
-    overflow: visible;
-    clip: auto;
-    margin-bottom: var(--space-3);
-    font-size: var(--text-md);
-  }
 }

@@ -14,6 +14,7 @@ import {
 import * as api from "../services/api";
 import { useAuth } from "../hooks/useAuth";
 import { useToast } from "../hooks/useToast";
+import { serverFieldMessage } from "../utils/taskValidation";
 
 // Starts in "loading": the provider only mounts for a logged-in user and fetches at once.
 const startLoading = (state) => tasksReducer(state, loadStarted());
@@ -21,6 +22,15 @@ const startLoading = (state) => tasksReducer(state, loadStarted());
 // A 401 is already handled centrally (the user is logged out with a message), so it
 // does not also get a toast here.
 const isSessionError = (err) => err?.status === 401;
+
+// Why a request failed, for a toast. A 400's field messages are reworded the way the form
+// shows them ("Deadline cannot be in the past", not "deadline cannot be in the past").
+const failureReason = (err) => {
+  const fieldMessages = Object.entries(err.details ?? {})
+    .filter(([, message]) => typeof message === "string")
+    .map(([field, message]) => serverFieldMessage(field, message));
+  return fieldMessages.length > 0 ? `${fieldMessages.join(". ")}.` : err.message;
+};
 
 export function TasksProvider({ children }) {
   const { token } = useAuth();
@@ -87,7 +97,7 @@ export function TasksProvider({ children }) {
       } catch (err) {
         dispatch(taskReplaced(previous));
         const message = failureMessage(previous, err);
-        if (message && !isSessionError(err)) toast.error(`${message} ${err.message}`);
+        if (message && !isSessionError(err)) toast.error(`${message} ${failureReason(err)}`);
         throw err;
       }
     },
@@ -114,6 +124,19 @@ export function TasksProvider({ children }) {
         { status },
         () => api.updateTaskStatus(token, id, status),
         (task) => `Could not update the status of "${task.title}", so it was changed back.`
+      ),
+    [applyOptimistic, token]
+  );
+
+  // Moving a task to another day (calendar drag or move mode). There is no form to show a
+  // field error, so a failure always gets a toast.
+  const reschedule = useCallback(
+    (id, deadline) =>
+      applyOptimistic(
+        id,
+        { deadline },
+        () => api.updateTask(token, id, { deadline }),
+        (task) => `Could not move "${task.title}", so it was put back.`
       ),
     [applyOptimistic, token]
   );
@@ -149,9 +172,10 @@ export function TasksProvider({ children }) {
       create,
       update,
       changeStatus,
+      reschedule,
       remove,
     }),
-    [state, reload, create, update, changeStatus, remove]
+    [state, reload, create, update, changeStatus, reschedule, remove]
   );
 
   return <TasksContext.Provider value={value}>{children}</TasksContext.Provider>;

@@ -18,6 +18,17 @@ if (!HTMLDialogElement.prototype.showModal) {
   };
 }
 
+// jsdom has no matchMedia. By default no media query matches, so views render their
+// desktop layout; a test can stub window.matchMedia to try another.
+if (!window.matchMedia) {
+  window.matchMedia = (query) => ({
+    matches: false,
+    media: query,
+    addEventListener() {},
+    removeEventListener() {},
+  });
+}
+
 afterEach(() => {
   cleanup();
   vi.useRealTimers();

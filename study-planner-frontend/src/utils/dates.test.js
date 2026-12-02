@@ -73,10 +73,10 @@ describe("daysBetween", () => {
 
 describe("formatDate", () => {
   it("shows weekday, day and month in the current year", () => {
-    expect(formatDate("2026-12-01", { locale: "en-GB", today: "2026-11-28" })).toBe("Tue 1 Dec");
+    expect(formatDate("2026-12-01", { today: "2026-11-28" })).toBe("Tue 1 Dec");
   });
 
   it("adds the year for another year", () => {
-    expect(formatDate("2027-01-04", { locale: "en-GB", today: "2026-11-28" })).toBe("Mon, 4 Jan 2027");
+    expect(formatDate("2027-01-04", { today: "2026-11-28" })).toBe("Mon, 4 Jan 2027");
   });
 });

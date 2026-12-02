@@ -1,0 +1,27 @@
+.retry {
+  margin-top: var(--space-3);
+}
+
+.calendar {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+/* While the calendar is still showing the previous search, it is dimmed slightly. */
+.calendar[data-stale] {
+  opacity: 0.6;
+  transition: opacity var(--duration-normal) var(--ease-out) 150ms;
+}
+
+.moveBanner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-md);
+  background: var(--color-accent-soft);
+}

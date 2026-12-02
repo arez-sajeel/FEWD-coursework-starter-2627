@@ -13,6 +13,10 @@ import { LIMITS, PRIORITIES, STATUSES } from "./taskValidation";
 export const MAX_QUERY_LENGTH = 100;
 export const MAX_LIST_VALUES = 20;
 
+// The query keys the criteria own. Anything else in the URL (such as the calendar's ?month)
+// belongs to the page and is left alone when the criteria change.
+export const TASK_QUERY_KEYS = ["q", "module", "status", "priority", "due", "from", "to", "sort", "completed"];
+
 // A key that should appear once. Repeated (?sort=a&sort=b) counts as not given.
 const single = (params, key) => {
   const values = params.getAll(key);

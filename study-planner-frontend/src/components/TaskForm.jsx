@@ -24,14 +24,16 @@ const later = (a, b) => (a > b ? a : b);
 // Creates a task (no `task`) or edits one. `onSubmit(payload)` saves it and resolves once
 // the server accepted it; a rejection carrying the server's field `details` is shown on
 // the matching fields. `onClose` closes the form without saving.
-export function TaskForm({ task = null, moduleOptions = [], onSubmit, onClose, returnFocusRef }) {
+// `defaultValues` prefills a new task (e.g. { deadline } from a calendar day); a prefilled
+// value is where the form starts, so it does not count as an unsaved change.
+export function TaskForm({ task = null, defaultValues, moduleOptions = [], onSubmit, onClose, returnFocusRef }) {
   const isEdit = task !== null;
   const today = useToday();
   const moduleListId = useId();
   const [confirmingDiscard, setConfirmingDiscard] = useState(false);
 
   const { values, errors, formError, submitting, isDirty, handleChange, handleSubmit, fieldRef } = useForm({
-    initialValues: taskToFormValues(task),
+    initialValues: task ? taskToFormValues(task) : { ...taskToFormValues(), ...defaultValues },
     validate: (formValues) => validateTaskForm(formValues, { existing: task }),
     mapError: (err) => {
       const fieldErrors = {};

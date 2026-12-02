@@ -87,6 +87,22 @@ const PATHS = {
       <circle cx="10" cy="17" r="2" />
     </>
   ),
+  chevronLeft: <path d="m14.5 6-6 6 6 6" />,
+  chevronRight: <path d="m9.5 6 6 6-6 6" />,
+  // Task status in the calendar: an empty circle (not started), half filled (underway).
+  circle: <circle cx="12" cy="12" r="8" />,
+  halfCircle: (
+    <>
+      <circle cx="12" cy="12" r="8" />
+      <path d="M12 4a8 8 0 0 1 0 16Z" fill="currentColor" />
+    </>
+  ),
+  move: (
+    <>
+      <path d="M12 3.5v17M3.5 12h17" />
+      <path d="m9.5 6 2.5-2.5L14.5 6M9.5 18l2.5 2.5 2.5-2.5M6 9.5 3.5 12 6 14.5M18 9.5l2.5 2.5-2.5 2.5" />
+    </>
+  ),
   compass: (
     <>
       <circle cx="12" cy="12" r="9" />
