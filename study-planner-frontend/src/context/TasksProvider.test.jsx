@@ -11,14 +11,14 @@ import { storeSession, validSession } from "../test/renderApp";
 
 const TASKS = [
   { _id: "t1", title: "Essay", status: "not-started", deadline: "2026-12-10" },
-  { _id: "t2", title: "Lab report", status: "underway" },
+  { _id: "t2", title: "Lab report", status: "underway", actualHours: 1.3 },
   { _id: "t3", title: "Revision", status: "not-started" },
 ];
 
 // A minimal consumer: shows the list and offers buttons that call the provider's actions.
 // Rejections are caught here because the provider already reports them with a toast.
 function Probe() {
-  const { tasks, status, error, update, changeStatus, reschedule, remove } = useTasks();
+  const { tasks, status, error, update, changeStatus, reschedule, logTime, remove } = useTasks();
   if (status === "error") return <p>Load error: {error}</p>;
   if (status !== "ready") return <p>Loading</p>;
 
@@ -39,6 +39,10 @@ function Probe() {
       </button>
       <button type="button" onClick={() => reschedule("t1", "2026-12-18").catch(() => {})}>
         Move first
+      </button>
+      <p>Logged on Lab report: {tasks.find((task) => task._id === "t2")?.actualHours} h</p>
+      <button type="button" onClick={() => logTime("t2", 0.5).catch(() => {})}>
+        Log 30 minutes on second
       </button>
       <button type="button" onClick={() => remove("t2").catch(() => {})}>
         Delete second
@@ -185,6 +189,37 @@ describe("TasksProvider", () => {
     patch.resolve(jsonResponse(400, { error: "status must be one of: not-started, underway, completed" }));
     await waitFor(() => expect(listedTasks()[2]).toBe("Revision (not-started)"));
     expect(errorToasts()).toHaveTextContent('Could not update the status of "Revision"');
+  });
+
+  it("adds logged time at once, sending the new total, and keeps it when the server agrees", async () => {
+    const put = deferred();
+    const fetchMock = apiWith(({ method, path }) => (method === "PUT" && path === "/api/tasks/t2" ? put.promise : undefined));
+    const { user } = renderTasks();
+    await screen.findByRole("list", { name: "Tasks" });
+
+    await user.click(screen.getByRole("button", { name: "Log 30 minutes on second" }));
+    // 1.3 + 0.5 is 1.8, not 1.8000000000000003.
+    expect(screen.getByText("Logged on Lab report: 1.8 h")).toBeInTheDocument();
+    const [, options] = fetchMock.mock.calls.at(-1);
+    expect(JSON.parse(options.body)).toEqual({ actualHours: 1.8 });
+
+    put.resolve(jsonResponse(200, { ...TASKS[1], actualHours: 1.8 }));
+    await waitFor(() => expect(screen.getByText("Logged on Lab report: 1.8 h")).toBeInTheDocument());
+    expect(errorToasts()).toBeEmptyDOMElement();
+  });
+
+  it("takes logged time back off with a toast when the server refuses it", async () => {
+    const put = deferred();
+    apiWith(({ method, path }) => (method === "PUT" && path === "/api/tasks/t2" ? put.promise : undefined));
+    const { user } = renderTasks();
+    await screen.findByRole("list", { name: "Tasks" });
+
+    await user.click(screen.getByRole("button", { name: "Log 30 minutes on second" }));
+    expect(screen.getByText("Logged on Lab report: 1.8 h")).toBeInTheDocument();
+
+    put.resolve(jsonResponse(500, { error: "Internal server error" }));
+    await waitFor(() => expect(screen.getByText("Logged on Lab report: 1.3 h")).toBeInTheDocument());
+    expect(errorToasts()).toHaveTextContent('Could not log time on "Lab report", so it was undone. Internal server error');
   });
 
   it("removes a task at once and keeps it removed when the delete succeeds", async () => {

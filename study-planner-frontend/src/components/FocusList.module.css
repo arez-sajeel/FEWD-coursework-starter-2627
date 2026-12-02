@@ -1,0 +1,176 @@
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: 0;
+  list-style: none;
+  counter-reset: focus;
+  /* The items lay themselves out by the card's width, not the screen's: the card is half
+     the page on wide screens and the whole page on tablets. */
+  container: focus-list / inline-size;
+}
+
+.item {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  background: var(--color-surface-sunken);
+  border-radius: var(--radius-md);
+  counter-increment: focus;
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+/* The rank number sits before the title; the <ol> already tells screen readers it. */
+.title {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  font-size: var(--text-md);
+  overflow-wrap: anywhere;
+}
+
+.title::before {
+  content: counter(focus);
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  color: var(--color-accent);
+  background: var(--color-accent-soft);
+  border-radius: 50%;
+}
+
+.module,
+.logged {
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+  overflow-wrap: anywhere;
+}
+
+.reason {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+/* Narrow card (phones): the status select on its own row, the two log buttons sharing the
+   row under it, so no label is cut short. */
+.controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.status {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+/* Room for one row: the select takes the spare width, the buttons keep theirs. */
+@container focus-list (min-width: 24rem) {
+  .controls {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+
+  .status {
+    grid-column: auto;
+  }
+}
+
+.log {
+  font-variant-numeric: tabular-nums;
+}
+
+.log[aria-disabled="true"] {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+/* A wide card: text on the left, controls on the right. */
+@container focus-list (min-width: 40rem) {
+  .item {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+
+  .controls {
+    grid-template-columns: 8.5rem auto auto;
+  }
+}
+
+.details {
+  font-size: var(--text-sm);
+}
+
+.details summary {
+  width: fit-content;
+  min-height: var(--tap-target);
+  display: flex;
+  align-items: center;
+  font-weight: var(--weight-semibold);
+  color: var(--color-accent);
+  cursor: pointer;
+}
+
+.detailsBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  color: var(--color-muted);
+}
+
+.rules {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-left: var(--space-5);
+}
+
+.breakdown {
+  width: 100%;
+  max-width: 28rem;
+  border-collapse: collapse;
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.breakdown caption {
+  padding-bottom: var(--space-1);
+  text-align: left;
+  font-weight: var(--weight-semibold);
+}
+
+.breakdown th,
+.breakdown td {
+  padding: var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+  text-align: left;
+}
+
+.breakdown thead th {
+  font-weight: var(--weight-semibold);
+  color: var(--color-muted);
+}
+
+.breakdown tbody th {
+  font-weight: var(--weight-regular);
+}
+
+.breakdown td {
+  text-align: right;
+}
+
+.breakdown tfoot th,
+.breakdown tfoot td {
+  font-weight: var(--weight-semibold);
+  border-bottom: none;
+}

@@ -3,7 +3,7 @@
 import { startServer, registerAndLogin, createTaskAs } from "./helpers.js";
 import { describe, it, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { ensureDemoData, resetDemoData, DEMO_USERNAME, DEMO_PASSWORD } from "../db/demoData.js";
+import { ensureDemoData, resetDemoData, DEMO_USERNAME, DEMO_PASSWORD, DEMO_TASK_COUNT } from "../db/demoData.js";
 import { userDB, taskDB } from "../db/database.js";
 
 describe("demo data when users already exist", () => {
@@ -37,7 +37,7 @@ describe("demo data when users already exist", () => {
       demoToken = login.body.token;
 
       const demoTasks = await api("GET", "/api/tasks", { token: demoToken });
-      assert.equal(demoTasks.body.length, 3);
+      assert.equal(demoTasks.body.length, DEMO_TASK_COUNT);
 
       const kateTasks = await api("GET", "/api/tasks", { token: kate.token });
       assert.deepEqual(kateTasks.body, [kateTask]);
@@ -46,19 +46,20 @@ describe("demo data when users already exist", () => {
     it("replaces only the demo user's tasks when run again", async () => {
       // Give the demo user an extra task that a reset should remove.
       await createTaskAs(api, { token: demoToken }, { title: "Demo user's extra task" });
-      assert.equal((await api("GET", "/api/tasks", { token: demoToken })).body.length, 4);
+      assert.equal((await api("GET", "/api/tasks", { token: demoToken })).body.length, DEMO_TASK_COUNT + 1);
 
       await resetDemoData();
 
       const demoTasks = await api("GET", "/api/tasks", { token: demoToken });
-      assert.equal(demoTasks.body.length, 3);
+      assert.equal(demoTasks.body.length, DEMO_TASK_COUNT);
       assert.ok(!demoTasks.body.some((t) => t.title === "Demo user's extra task"));
 
       const kateTasks = await api("GET", "/api/tasks", { token: kate.token });
       assert.deepEqual(kateTasks.body, [kateTask]);
 
       assert.equal(await userDB.count({}), 2);
-      assert.equal(await taskDB.count({}), 4);
+      // The demo user's tasks plus Kate's one.
+      assert.equal(await taskDB.count({}), DEMO_TASK_COUNT + 1);
     });
   });
 });

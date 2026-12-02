@@ -2,10 +2,10 @@ import { useId } from "react";
 import { Button } from "./Button";
 import { Highlight } from "./Highlight";
 import { Icon } from "./Icon";
+import { StatusSelect } from "./StatusSelect";
 import { formatDate } from "../utils/dates";
-import { PRIORITY_LABELS, STATUS_LABELS, deadlineStatus } from "../utils/taskDisplay";
+import { PRIORITY_LABELS, deadlineStatus } from "../utils/taskDisplay";
 import { matchSnippet } from "../utils/taskSearch";
-import { STATUSES } from "../utils/taskValidation";
 import styles from "./TaskCard.module.css";
 
 const NO_HIGHLIGHT = [];
@@ -17,7 +17,6 @@ const NO_HIGHLIGHT = [];
 // match in a field the card does not show (description, tags, notes) gets a snippet line.
 export function TaskCard({ task, today, highlight = NO_HIGHLIGHT, onStatusChange, onEdit, onDelete }) {
   const titleId = useId();
-  const statusId = useId();
   const { label, tone } = deadlineStatus(task, today);
   const completed = task.status === "completed";
   const snippet = highlight.length > 0 ? matchSnippet(task, highlight) : null;
@@ -67,22 +66,7 @@ export function TaskCard({ task, today, highlight = NO_HIGHLIGHT, onStatusChange
       </div>
 
       <div className={styles.controls}>
-        <label htmlFor={statusId} className="visually-hidden">
-          Status of {task.title}
-        </label>
-        <select
-          id={statusId}
-          className={styles.status}
-          data-status={task.status}
-          value={task.status}
-          onChange={(event) => onStatusChange(task, event.target.value)}
-        >
-          {STATUSES.map((status) => (
-            <option key={status} value={status}>
-              {STATUS_LABELS[status]}
-            </option>
-          ))}
-        </select>
+        <StatusSelect task={task} onChange={onStatusChange} className={styles.status} />
         <Button variant="ghost" icon="edit" onClick={() => onEdit(task)} className={styles.action}>
           <span className={styles.actionLabel}>Edit</span> <span className="visually-hidden">{task.title}</span>
         </Button>

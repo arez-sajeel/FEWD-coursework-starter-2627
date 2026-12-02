@@ -14,7 +14,8 @@ import {
 import * as api from "../services/api";
 import { useAuth } from "../hooks/useAuth";
 import { useToast } from "../hooks/useToast";
-import { serverFieldMessage } from "../utils/taskValidation";
+import { addHours } from "../utils/hours";
+import { LIMITS, serverFieldMessage } from "../utils/taskValidation";
 
 // Starts in "loading": the provider only mounts for a logged-in user and fetches at once.
 const startLoading = (state) => tasksReducer(state, loadStarted());
@@ -141,6 +142,24 @@ export function TasksProvider({ children }) {
     [applyOptimistic, token]
   );
 
+  // Adds `hours` to the time logged on a task (the dashboard's +30 min / +1 h). The new total
+  // is worked out from the task as the client has it and sent as actualHours, capped at the
+  // server's limit. A failure always gets a toast, since there is no form to show it.
+  const logTime = useCallback(
+    (id, hours) => {
+      const task = tasksRef.current.find((t) => t._id === id);
+      if (!task) return Promise.reject(new Error("That task no longer exists."));
+      const actualHours = Math.min(addHours(task.actualHours ?? 0, hours), LIMITS.hours);
+      return applyOptimistic(
+        id,
+        { actualHours },
+        () => api.updateTask(token, id, { actualHours }),
+        (previous) => `Could not log time on "${previous.title}", so it was undone.`
+      );
+    },
+    [applyOptimistic, token]
+  );
+
   // Removes the task immediately; if the server refuses, it goes back where it was.
   const remove = useCallback(
     async (id) => {
@@ -173,9 +192,10 @@ export function TasksProvider({ children }) {
       update,
       changeStatus,
       reschedule,
+      logTime,
       remove,
     }),
-    [state, reload, create, update, changeStatus, reschedule, remove]
+    [state, reload, create, update, changeStatus, reschedule, logTime, remove]
   );
 
   return <TasksContext.Provider value={value}>{children}</TasksContext.Provider>;
