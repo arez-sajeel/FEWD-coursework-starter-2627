@@ -10,6 +10,7 @@ import { TaskForm } from "../components/TaskForm";
 import { TaskViewLayout } from "../components/TaskViewLayout";
 import { useCalendarMonth } from "../hooks/useCalendarMonth";
 import { useMediaQuery } from "../hooks/useMediaQuery";
+import { useMoveMode } from "../hooks/useMoveMode";
 import { useSlashShortcut } from "../hooks/useSlashShortcut";
 import { HIDDEN_NOTE, useTaskEditor } from "../hooks/useTaskEditor";
 import { useTaskDrag } from "../hooks/useTaskDrag";
@@ -73,10 +74,8 @@ export function CalendarPage() {
   const activeDate =
     monthOf(chosenDate) === month ? chosenDate : monthOf(today) === month ? today : `${month}-01`;
 
-  // { taskId, returnFocus } while move mode is on.
-  const [moving, setMoving] = useState(null);
-  const movingTask = moving ? (tasks.find((task) => task._id === moving.taskId) ?? null) : null;
-  const [announcement, setAnnouncement] = useState("");
+  const move = useMoveMode(tasks);
+  const { movingTask } = move;
 
   const visibleTasks = useMemo(
     () => sortTasks(filterTasks(tasks, deferredCriteria, today), deferredCriteria.sort),
@@ -122,8 +121,9 @@ export function CalendarPage() {
   };
 
   const startMove = (task, returnFocus) => {
-    setMoving({ taskId: task._id, returnFocus });
-    setAnnouncement(
+    move.start(
+      task,
+      returnFocus,
       compact
         ? `Moving "${task.title}". Tap or choose the new day, or choose Cancel.`
         : `Moving "${task.title}". Choose a day with the arrow keys and press Enter, or press Escape to cancel.`
@@ -132,22 +132,17 @@ export function CalendarPage() {
   };
 
   const cancelMove = () => {
-    const returnFocus = moving?.returnFocus;
-    setMoving(null);
-    setAnnouncement("Move cancelled.");
-    if (returnFocus?.isConnected) returnFocus.focus();
-    else pendingFocus.current = true;
+    if (!move.cancel()) pendingFocus.current = true;
   };
 
   // A refused day keeps move mode on, so the user can choose again.
   const dropMovingTask = (date) => {
     const problem = validateReschedule(movingTask, date, today);
     if (problem) {
-      setAnnouncement(`Cannot move "${movingTask.title}" to ${formatLongDate(date, today)}. ${problem}.`);
+      move.announce(`Cannot move "${movingTask.title}" to ${formatLongDate(date, today)}. ${problem}.`);
       return;
     }
-    setMoving(null);
-    setAnnouncement("");
+    move.finish();
     goToDate(date, { focus: true });
     moveTask(movingTask, date);
   };
@@ -290,7 +285,7 @@ export function CalendarPage() {
       )}
 
       <p role="status" className="visually-hidden">
-        {announcement}
+        {move.announcement}
       </p>
 
       {editor.form && <TaskForm key={editor.form.key} {...editor.form.props} />}

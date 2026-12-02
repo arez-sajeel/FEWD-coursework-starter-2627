@@ -1,0 +1,145 @@
+/* A compact card. The whole card opens the task (the title button's ::after covers it), and
+   the Move button sits above that layer. The left edge shows priority, backed by the meter
+   and the word. */
+.card {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-1) var(--space-2);
+  padding: var(--space-3);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-left: 4px solid var(--card-priority, var(--color-border-strong));
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+}
+
+.card[draggable="true"] {
+  cursor: grab;
+}
+
+.card:hover {
+  border-color: var(--color-border-strong);
+  border-left-color: var(--card-priority, var(--color-border-strong));
+}
+
+.card[data-priority="low"] {
+  --card-priority: var(--priority-low);
+}
+
+.card[data-priority="medium"] {
+  --card-priority: var(--priority-medium);
+}
+
+.card[data-priority="high"] {
+  --card-priority: var(--priority-high);
+}
+
+/* The task being moved: dashed, so it reads as "in transit" without relying on colour. */
+.card[data-moving] {
+  border-style: dashed;
+  opacity: 0.75;
+}
+
+.card[data-status="completed"] {
+  background: var(--color-surface-sunken);
+  box-shadow: none;
+}
+
+.title {
+  grid-column: 1 / -1;
+  font-size: var(--text-base);
+  line-height: var(--leading-tight);
+}
+
+.open {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: var(--weight-semibold);
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.open::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.open:focus-visible {
+  box-shadow: none;
+}
+
+.open:focus-visible::after {
+  box-shadow: var(--focus-ring);
+}
+
+.card[data-status="completed"] .open {
+  text-decoration: line-through;
+  text-decoration-thickness: 1.5px;
+  color: var(--color-muted);
+}
+
+.details {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-3);
+}
+
+.module {
+  overflow-wrap: anywhere;
+}
+
+.priority {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-weight: var(--weight-medium);
+}
+
+.due {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text);
+}
+
+.due[data-tone="overdue"] {
+  color: var(--color-danger);
+}
+
+.due[data-tone="done"] {
+  font-weight: var(--weight-regular);
+  color: var(--color-muted);
+}
+
+.dueIcon {
+  flex: none;
+}
+
+.hours {
+  font-variant-numeric: tabular-nums;
+}
+
+.move {
+  position: relative;
+  z-index: 1;
+  align-self: end;
+  padding: 0 var(--space-2);
+  font-size: var(--text-sm);
+}

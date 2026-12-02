@@ -1,5 +1,5 @@
-import { useId, useState } from "react";
 import { Icon } from "./Icon";
+import { NumberSetting } from "./NumberSetting";
 import { LOCALE, dateParts, formatDate } from "../utils/dates";
 import { formatHours } from "../utils/hours";
 import { CAPACITY_STEP, MAX_CAPACITY, MIN_CAPACITY, parseCapacity } from "../utils/workload";
@@ -23,48 +23,22 @@ const taskList = (items) =>
 // number above a bar has no unit so it fits a narrow phone column; the capacity line's
 // label gives the unit.
 export function WorkloadChart({ forecast, description, today, capacity, onCapacityChange }) {
-  const inputId = useId();
-  const hintId = useId();
-  const [capacityText, setCapacityText] = useState(String(capacity));
-
   // Headroom above the tallest bar for its label.
   const scaleMax = Math.max(capacity, ...forecast.days.map((day) => day.hours)) * 1.15;
   const percent = (hours) => `${(hours / scaleMax) * 100}%`;
 
-  const changeCapacity = (event) => {
-    setCapacityText(event.target.value);
-    onCapacityChange(event.target.value);
-  };
-
-  // An invalid entry is left as it was typed until the field loses focus, then shows the
-  // value actually in use again.
-  const resetIfInvalid = () => {
-    if (parseCapacity(capacityText) === null) setCapacityText(String(capacity));
-  };
-
   return (
     <div className={styles.wrap}>
-      <div className={styles.capacity}>
-        <label htmlFor={inputId} className={styles.capacityLabel}>
-          Daily capacity (hours)
-        </label>
-        <input
-          id={inputId}
-          type="number"
-          inputMode="decimal"
-          min={MIN_CAPACITY}
-          max={MAX_CAPACITY}
-          step={CAPACITY_STEP}
-          value={capacityText}
-          onChange={changeCapacity}
-          onBlur={resetIfInvalid}
-          aria-describedby={hintId}
-          className={styles.capacityInput}
-        />
-        <p id={hintId} className={styles.hint}>
-          How much you plan to study a day, {MIN_CAPACITY} to {MAX_CAPACITY}. Saved in this browser.
-        </p>
-      </div>
+      <NumberSetting
+        label="Daily capacity (hours)"
+        hint={`How much you plan to study a day, ${MIN_CAPACITY} to ${MAX_CAPACITY}. Saved in this browser.`}
+        value={capacity}
+        onChange={onCapacityChange}
+        parse={parseCapacity}
+        min={MIN_CAPACITY}
+        max={MAX_CAPACITY}
+        step={CAPACITY_STEP}
+      />
 
       <figure className={styles.figure}>
         <figcaption className={styles.caption}>

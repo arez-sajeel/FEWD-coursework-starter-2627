@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addHours, describeHours, formatHours, remainingHours, roundHours } from "./hours";
+import { addHours, describeHours, describeLogged, formatHours, remainingHours, roundHours } from "./hours";
 
 describe("roundHours and addHours", () => {
   it("rounds away floating-point noise", () => {
@@ -44,5 +44,17 @@ describe("describeHours", () => {
     expect(describeHours(0.01)).toBe("5 minutes");
     expect(describeHours(0.99)).toBe("1 hour");
     expect(describeHours(0)).toBe("0 hours");
+  });
+});
+
+describe("describeLogged", () => {
+  it("compares logged time with the estimate", () => {
+    expect(describeLogged({ estimatedHours: 4, actualHours: 1.5 })).toBe("1.5 h of 4 h logged");
+    expect(describeLogged({ estimatedHours: 2, actualHours: 0 })).toBe("0 h of 2 h logged");
+  });
+
+  it("shows only the logged time when there is no estimate", () => {
+    expect(describeLogged({ estimatedHours: 0, actualHours: 0.5 })).toBe("30 min logged");
+    expect(describeLogged({})).toBe("0 h logged");
   });
 });

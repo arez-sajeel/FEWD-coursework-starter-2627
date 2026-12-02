@@ -3,7 +3,7 @@ import { useCallback, useState } from "react";
 // Marks our own drags, so a file or text dragged in from elsewhere is never accepted.
 export const TASK_DRAG_TYPE = "application/x-study-planner-task";
 
-// Native HTML5 drag and drop of a task onto targets (calendar days now, board columns next).
+// Native HTML5 drag and drop of a task onto targets (calendar days, board columns).
 // It is a mouse shortcut only: every view also offers a way to move a task without dragging.
 //
 // dragSourceProps(task)          spread on the element the user drags

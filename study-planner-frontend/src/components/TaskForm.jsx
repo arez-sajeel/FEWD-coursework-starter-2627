@@ -25,15 +25,19 @@ const later = (a, b) => (a > b ? a : b);
 // the server accepted it; a rejection carrying the server's field `details` is shown on
 // the matching fields. `onClose` closes the form without saving.
 // `defaultValues` prefills a new task (e.g. { deadline } from a calendar day); a prefilled
-// value is where the form starts, so it does not count as an unsaved change.
+// value is where the form starts, so it does not count as an unsaved change. A new task with a
+// prefilled status (a board column's "Add task") also gets the Status and Actual hours fields.
 export function TaskForm({ task = null, defaultValues, moduleOptions = [], onSubmit, onClose, returnFocusRef }) {
   const isEdit = task !== null;
+  const withStatus = isEdit || defaultValues?.status !== undefined;
   const today = useToday();
   const moduleListId = useId();
   const [confirmingDiscard, setConfirmingDiscard] = useState(false);
 
   const { values, errors, formError, submitting, isDirty, handleChange, handleSubmit, fieldRef } = useForm({
-    initialValues: task ? taskToFormValues(task) : { ...taskToFormValues(), ...defaultValues },
+    initialValues: task
+      ? taskToFormValues(task)
+      : { ...taskToFormValues(), ...(withStatus && { actualHours: "" }), ...defaultValues },
     validate: (formValues) => validateTaskForm(formValues, { existing: task }),
     mapError: (err) => {
       const fieldErrors = {};
@@ -123,7 +127,7 @@ export function TaskForm({ task = null, defaultValues, moduleOptions = [], onSub
               <TextField label="Start date (optional)" type="date" max={startMax} {...field("startDate")} />
             </div>
 
-            {isEdit ? (
+            {withStatus ? (
               <>
                 <div className={styles.row}>
                   <TextField label="Status" as="select" {...field("status")}>

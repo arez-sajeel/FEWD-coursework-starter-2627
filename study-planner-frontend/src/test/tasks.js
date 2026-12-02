@@ -52,9 +52,16 @@ export const TASKS = [
 const findTask = (tasks, path) => tasks.find((t) => path.startsWith(`/api/tasks/${t._id}`));
 
 // A small in-memory API. `override(request)` can answer a request first (e.g. with an error).
+// By default each change is answered from the original task; with `stateful` changes are kept,
+// for tests that change the same task more than once.
 // Returns the list of non-GET requests, for checking what was sent.
-export const serveTasks = ({ tasks = TASKS, override } = {}) => {
+export const serveTasks = ({ tasks = TASKS, override, stateful = false } = {}) => {
   const requests = [];
+  const saved = new Map();
+  const keep = (task) => {
+    if (stateful) saved.set(task._id, task);
+    return task;
+  };
   stubFetch(async (request) => {
     const { method, path, body } = request;
     if (method !== "GET") requests.push({ method, path, body });
@@ -63,10 +70,11 @@ export const serveTasks = ({ tasks = TASKS, override } = {}) => {
 
     if (method === "GET" && path === "/api/tasks") return jsonResponse(200, tasks);
     if (method === "POST" && path === "/api/tasks") return jsonResponse(201, task({ _id: "new-1", ...body }));
-    const existing = findTask(tasks, path);
-    if (!existing) return undefined;
-    if (method === "PUT") return jsonResponse(200, { ...existing, ...body });
-    if (method === "PATCH") return jsonResponse(200, { ...existing, status: body.status });
+    const original = findTask(tasks, path);
+    if (!original) return undefined;
+    const existing = saved.get(original._id) ?? original;
+    if (method === "PUT") return jsonResponse(200, keep({ ...existing, ...body }));
+    if (method === "PATCH") return jsonResponse(200, keep({ ...existing, status: body.status }));
     if (method === "DELETE") return jsonResponse(204);
     return undefined;
   });

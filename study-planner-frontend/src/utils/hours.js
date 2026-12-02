@@ -27,3 +27,11 @@ export const describeHours = (hours) => {
   if (minutes < 60) return plural(minutes, "minute");
   return plural(Math.max(1, Math.round(hours * 2) / 2), "hour");
 };
+
+// Time logged against the estimate, for a card: "1 h of 4 h logged", or "2 h logged" when the
+// task has no estimate.
+export const describeLogged = (task) => {
+  const actual = formatHours(task.actualHours ?? 0);
+  const estimated = task.estimatedHours ?? 0;
+  return estimated > 0 ? `${actual} of ${formatHours(estimated)} logged` : `${actual} logged`;
+};

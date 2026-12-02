@@ -2,6 +2,7 @@ import { useRef } from "react";
 import { Outlet, useLocation } from "react-router";
 import { AccountMenu } from "../components/AccountMenu";
 import { Brand } from "../components/Brand";
+import { CompletionHoursPrompt } from "../components/CompletionHoursPrompt";
 import { NavItem } from "../components/NavItem";
 import { SkipLink } from "../components/SkipLink";
 import { useAuth } from "../hooks/useAuth";
@@ -60,6 +61,7 @@ export function AppLayout() {
           <Outlet />
         </div>
       </main>
+      <CompletionHoursPrompt />
     </div>
   );
 }

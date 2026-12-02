@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useReducer, useRef } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { TasksContext } from "./TasksContext";
 import {
   initialTasksState,
@@ -14,6 +14,7 @@ import {
 import * as api from "../services/api";
 import { useAuth } from "../hooks/useAuth";
 import { useToast } from "../hooks/useToast";
+import { shouldOfferHoursPrompt } from "../utils/completionHours";
 import { addHours } from "../utils/hours";
 import { LIMITS, serverFieldMessage } from "../utils/taskValidation";
 
@@ -37,6 +38,11 @@ export function TasksProvider({ children }) {
   const { token } = useAuth();
   const toast = useToast();
   const [state, dispatch] = useReducer(tasksReducer, initialTasksState, startLoading);
+  // The task whose actual hours the completion prompt is asking for (see changeStatus).
+  const [hoursPromptId, setHoursPromptId] = useState(null);
+  // Tasks already asked about in this session, so undoing and redoing a completion never
+  // asks twice.
+  const askedForHours = useRef(new Set());
 
   // The latest list, so the actions can take a snapshot for rollback without being
   // recreated on every change.
@@ -118,13 +124,37 @@ export function TasksProvider({ children }) {
     [applyOptimistic, token]
   );
 
+  // Every quick status control (task list, dashboard, board) comes through here, so this is
+  // where a confirmed completion opens the prompt for actual hours, when shouldOfferHoursPrompt
+  // says it is worth asking. The edit form uses update(), which has its own hours field.
   const changeStatus = useCallback(
-    (id, status) =>
-      applyOptimistic(
+    async (id, status) => {
+      const before = tasksRef.current.find((task) => task._id === id);
+      const saved = await applyOptimistic(
         id,
         { status },
         () => api.updateTaskStatus(token, id, status),
         (task) => `Could not update the status of "${task.title}", so it was changed back.`
+      );
+      if (before && !askedForHours.current.has(id) && shouldOfferHoursPrompt(before, saved)) {
+        askedForHours.current.add(id);
+        setHoursPromptId(id);
+      }
+      return saved;
+    },
+    [applyOptimistic, token]
+  );
+
+  const closeHoursPrompt = useCallback(() => setHoursPromptId(null), []);
+
+  // Sets the total time spent on a task (the completion prompt's answer).
+  const recordHours = useCallback(
+    (id, actualHours) =>
+      applyOptimistic(
+        id,
+        { actualHours },
+        () => api.updateTask(token, id, { actualHours }),
+        (task) => `Could not record the hours for "${task.title}", so they were not saved.`
       ),
     [applyOptimistic, token]
   );
@@ -194,8 +224,11 @@ export function TasksProvider({ children }) {
       reschedule,
       logTime,
       remove,
+      hoursPromptId,
+      closeHoursPrompt,
+      recordHours,
     }),
-    [state, reload, create, update, changeStatus, reschedule, logTime, remove]
+    [state, reload, create, update, changeStatus, reschedule, logTime, remove, hoursPromptId, closeHoursPrompt, recordHours]
   );
 
   return <TasksContext.Provider value={value}>{children}</TasksContext.Provider>;

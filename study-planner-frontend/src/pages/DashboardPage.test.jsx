@@ -195,8 +195,13 @@ describe("DashboardPage work on next", () => {
 
     expect(requests).toContainEqual({ method: "PATCH", path: "/api/tasks/t2/status", body: { status: "completed" } });
     expect(suggestionTitles()).toEqual(["Lab report", "Problem sheet", "Poster"]);
-    expect(screen.getByRole("heading", { name: "Work on next" })).toHaveFocus();
     expect(await screen.findByText('"Essay" is now completed.')).toBeInTheDocument();
+
+    // Essay had a 6 h estimate and no time logged, so the completion prompt asks for its hours.
+    // Its select has left the list, so Skip hands focus back to the section heading.
+    expect(await screen.findByLabelText("Actual hours")).toHaveFocus();
+    await user.click(screen.getByRole("button", { name: "Skip" }));
+    expect(screen.getByRole("heading", { name: "Work on next" })).toHaveFocus();
   });
 
   it("logs time at once, sending the new total", async () => {

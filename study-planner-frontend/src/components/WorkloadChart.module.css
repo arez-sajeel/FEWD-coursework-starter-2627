@@ -4,37 +4,6 @@
   gap: var(--space-4);
 }
 
-.capacity {
-  display: grid;
-  grid-template-columns: auto 6rem;
-  align-items: center;
-  gap: var(--space-1) var(--space-3);
-}
-
-.capacityLabel {
-  font-size: var(--text-sm);
-  font-weight: var(--weight-semibold);
-}
-
-.capacityInput {
-  min-height: var(--tap-target);
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface);
-  font-variant-numeric: tabular-nums;
-}
-
-.capacityInput:focus-visible {
-  border-color: var(--color-accent);
-}
-
-.hint {
-  grid-column: 1 / -1;
-  font-size: var(--text-xs);
-  color: var(--color-muted);
-}
-
 .figure {
   display: flex;
   flex-direction: column;

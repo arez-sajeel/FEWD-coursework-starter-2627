@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "./Button";
 import { StatusSelect } from "./StatusSelect";
 import { FOCUS_POINTS } from "../utils/focusScore";
-import { formatHours } from "../utils/hours";
+import { describeLogged } from "../utils/hours";
 import { LIMITS } from "../utils/taskValidation";
 import styles from "./FocusList.module.css";
 
@@ -10,12 +10,6 @@ const LOG_OPTIONS = [
   { hours: 0.5, label: "+30 min", spoken: "30 minutes" },
   { hours: 1, label: "+1 h", spoken: "1 hour" },
 ];
-
-const loggedText = (task) => {
-  const actual = task.actualHours ?? 0;
-  const estimated = task.estimatedHours ?? 0;
-  return estimated > 0 ? `${formatHours(actual)} of ${formatHours(estimated)} logged` : `${formatHours(actual)} logged`;
-};
 
 const points = (value) => `${value > 0 ? "+" : ""}${value}`;
 
@@ -86,7 +80,7 @@ export function FocusList({ items, onStatusChange, onLogTime, headingRef }) {
                   <span className="visually-hidden">Why: </span>
                   {reason}
                 </p>
-                <p className={styles.logged}>{loggedText(task)}</p>
+                <p className={styles.logged}>{describeLogged(task)}</p>
               </div>
               <div className={styles.controls}>
                 <StatusSelect

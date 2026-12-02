@@ -5,7 +5,8 @@ import { matchesCriteria } from "../utils/taskFilters";
 export const HIDDEN_NOTE = " It is hidden by your current filters.";
 
 // The create/edit form shared by the task views. Returns:
-//   openCreate(defaultValues?)  e.g. openCreate({ deadline: "2026-12-05" }) from a calendar day
+//   openCreate(defaultValues?)  e.g. openCreate({ deadline: "2026-12-05" }) from a calendar day,
+//                               or openCreate({ status: "underway" }) from a board column
 //   openEdit(task)
 //   form                        null while closed, else { key, props } for <TaskForm>
 // Saving shows a toast, noting when the saved task is hidden by the view's `criteria`.
@@ -35,10 +36,10 @@ export function useTaskEditor({ tasks, criteria, today, create, update, moduleOp
     close();
   };
 
-  // The key gives each task (and each prefilled date) a fresh form.
+  // The key gives each task (and each prefilled date or status) a fresh form.
   const form = formOpen
     ? {
-        key: editingTask?._id ?? `new-${editor.defaultValues?.deadline ?? ""}`,
+        key: editingTask?._id ?? `new-${editor.defaultValues?.status ?? ""}-${editor.defaultValues?.deadline ?? ""}`,
         props: {
           task: editingTask,
           defaultValues: editingTask ? undefined : editor.defaultValues,

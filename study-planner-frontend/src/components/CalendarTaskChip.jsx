@@ -1,4 +1,5 @@
 import { Icon } from "./Icon";
+import { isMoveShortcut } from "../hooks/useMoveMode";
 import { describeTaskChip } from "../utils/calendar";
 import { PRIORITY_LABELS, STATUS_LABELS, deadlineStatus } from "../utils/taskDisplay";
 import styles from "./CalendarTaskChip.module.css";
@@ -44,7 +45,7 @@ export function CalendarTaskChip({
   const overdue = deadlineStatus(task, today).tone === "overdue";
 
   const handleKeyDown = (event) => {
-    if (event.key.toLowerCase() !== "m" || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (!isMoveShortcut(event)) return;
     event.preventDefault();
     onStartMove(task, event.currentTarget);
   };

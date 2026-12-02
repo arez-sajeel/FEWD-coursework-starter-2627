@@ -1,0 +1,128 @@
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-3);
+  background: var(--color-surface-sunken);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  transition:
+    border-color var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out);
+}
+
+/* Move mode's chosen column and a valid drag target: a thick outline plus (for move mode) the
+   words in .targetNote, so the target never depends on colour alone. */
+.column[data-target],
+.column[data-drop="ok"] {
+  border-color: var(--color-accent);
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+  background: var(--color-accent-soft);
+}
+
+.header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 var(--space-2);
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-md);
+}
+
+.heading[data-status="not-started"] {
+  color: var(--status-not-started-fg);
+}
+
+.heading[data-status="underway"] {
+  color: var(--status-underway-fg);
+}
+
+.heading[data-status="completed"] {
+  color: var(--status-completed-fg);
+}
+
+.stats {
+  grid-column: 1 / -1;
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.unestimated {
+  display: block;
+}
+
+.add {
+  grid-column: 2;
+  grid-row: 1;
+  padding: 0 var(--space-2);
+  font-size: var(--text-sm);
+}
+
+.wip {
+  display: grid;
+  gap: var(--space-2);
+}
+
+/* Over the limit: an icon and a sentence, with the column border as a third signal. */
+.warning {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-danger);
+  border-radius: var(--radius-sm);
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.warningIcon {
+  flex: none;
+  margin-top: 0.05rem;
+}
+
+.column[data-over-limit]:not([data-target]):not([data-drop="ok"]) {
+  border-color: var(--color-danger);
+}
+
+.targetNote {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--color-accent);
+}
+
+.list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.empty,
+.folded {
+  padding: var(--space-4) var(--space-3);
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+  text-align: center;
+}
+
+.folded {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+}
