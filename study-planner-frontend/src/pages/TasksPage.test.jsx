@@ -116,17 +116,14 @@ describe("TasksPage create and edit", () => {
 
     expect(await screen.findByText('Changes to "Final essay" saved.')).toBeInTheDocument();
     expect(requests).toHaveLength(1);
-    expect(requests[0]).toMatchObject({
-      method: "PUT",
-      path: "/api/tasks/t1",
-      body: { title: "Final essay", deadline: "2026-12-01", status: "not-started", priority: "high" },
-    });
+    // Only the changed field is sent, so fields changed on another device meanwhile are kept.
+    expect(requests[0]).toEqual({ method: "PUT", path: "/api/tasks/t1", body: { title: "Final essay" } });
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(cardNames()).toContain("Final essay");
     expect(cardNames()).not.toContain("Essay");
   });
 
-  it("lets an overdue task be edited without changing its deadline", async () => {
+  it("lets an overdue task be edited without sending its past deadline", async () => {
     const requests = serveTasks();
     const { user } = await renderTasksPage();
 
@@ -135,7 +132,7 @@ describe("TasksPage create and edit", () => {
     await user.click(screen.getByRole("button", { name: "Save changes" }));
 
     expect(await screen.findByText('Changes to "Lab report" saved.')).toBeInTheDocument();
-    expect(requests[0].body).toMatchObject({ deadline: "2026-11-26", notes: "Ask about the method" });
+    expect(requests[0].body).toEqual({ notes: "Ask about the method" });
   });
 
   it("shows a server field error on the matching field and keeps the form open", async () => {

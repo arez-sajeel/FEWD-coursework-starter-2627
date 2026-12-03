@@ -5,7 +5,7 @@ import { addDays, todayString } from "../validation/dates.js";
 
 export const daysFromToday = (days) => addDays(todayString(), days);
 
-// Sends a request and returns { status, body, text }. `body` is JSON-encoded;
+// Sends a request and returns { status, body, text, headers }. `body` is JSON-encoded;
 // `rawBody` is sent as-is for malformed-input tests.
 export const makeClient = (baseUrl) => async (method, path, options = {}) => {
   const { token, body, rawBody, headers = {} } = options;
@@ -25,7 +25,7 @@ export const makeClient = (baseUrl) => async (method, path, options = {}) => {
   } catch {
     json = null;
   }
-  return { status: res.status, body: json, text };
+  return { status: res.status, body: json, text, headers: res.headers };
 };
 
 // Starts the app on a free port. Returns the base URL, a request function and close().

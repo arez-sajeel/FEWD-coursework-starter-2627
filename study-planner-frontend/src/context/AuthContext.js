@@ -4,3 +4,5 @@ import { createContext } from "react";
 export const AuthContext = createContext(null);
 
 export const SESSION_EXPIRED_MESSAGE = "Your session has expired, please log in again";
+
+export const LOGGED_OUT_ELSEWHERE_MESSAGE = "You were logged out in another tab";

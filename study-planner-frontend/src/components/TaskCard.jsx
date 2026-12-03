@@ -3,6 +3,7 @@ import { Button } from "./Button";
 import { Highlight } from "./Highlight";
 import { Icon } from "./Icon";
 import { StatusSelect } from "./StatusSelect";
+import { useCalendarExport } from "../hooks/useCalendarExport";
 import { formatDate } from "../utils/dates";
 import { PRIORITY_LABELS, deadlineStatus } from "../utils/taskDisplay";
 import { matchSnippet } from "../utils/taskSearch";
@@ -20,6 +21,7 @@ export function TaskCard({ task, today, highlight = NO_HIGHLIGHT, onStatusChange
   const { label, tone } = deadlineStatus(task, today);
   const completed = task.status === "completed";
   const snippet = highlight.length > 0 ? matchSnippet(task, highlight) : null;
+  const exportTasks = useCalendarExport();
 
   return (
     <article className={styles.card} data-status={task.status} aria-labelledby={titleId}>
@@ -69,6 +71,15 @@ export function TaskCard({ task, today, highlight = NO_HIGHLIGHT, onStatusChange
         <StatusSelect task={task} onChange={onStatusChange} className={styles.status} />
         <Button variant="ghost" icon="edit" onClick={() => onEdit(task)} className={styles.action}>
           <span className={styles.actionLabel}>Edit</span> <span className="visually-hidden">{task.title}</span>
+        </Button>
+        <Button
+          variant="ghost"
+          icon="calendar"
+          title="Add to calendar (.ics)"
+          onClick={() => exportTasks([task], "task", task)}
+          className={`${styles.action} ${styles.iconOnly}`}
+        >
+          <span className="visually-hidden">Add to calendar {task.title}</span>
         </Button>
         <Button variant="ghost" icon="trash" onClick={() => onDelete(task)} className={styles.action}>
           <span className={styles.actionLabel}>Delete</span> <span className="visually-hidden">{task.title}</span>

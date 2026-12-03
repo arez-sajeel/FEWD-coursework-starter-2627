@@ -12,6 +12,7 @@ import {
   LIMITS,
   PRIORITIES,
   STATUSES,
+  changedFields,
   serverFieldMessage,
   taskToFormValues,
   toTaskPayload,
@@ -21,18 +22,26 @@ import styles from "./TaskForm.module.css";
 
 const later = (a, b) => (a > b ? a : b);
 
+const sameTask = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
 // Creates a task (no `task`) or edits one. `onSubmit(payload)` saves it and resolves once
 // the server accepted it; a rejection carrying the server's field `details` is shown on
 // the matching fields. `onClose` closes the form without saving.
 // `defaultValues` prefills a new task (e.g. { deadline } from a calendar day); a prefilled
 // value is where the form starts, so it does not count as an unsaved change. A new task with a
 // prefilled status (a board column's "Add task") also gets the Status and Actual hours fields.
+//
+// The form keeps its own copy of the values, so fresh data arriving from another tab or device
+// never changes what the user is typing. Editing sends only the fields the user changed, so
+// fields changed elsewhere in the meantime are kept, and a notice says when that has happened.
 export function TaskForm({ task = null, defaultValues, moduleOptions = [], onSubmit, onClose, returnFocusRef }) {
   const isEdit = task !== null;
   const withStatus = isEdit || defaultValues?.status !== undefined;
   const today = useToday();
   const moduleListId = useId();
   const [confirmingDiscard, setConfirmingDiscard] = useState(false);
+  // The task as it was when the form opened.
+  const [startTask] = useState(task);
 
   const { values, errors, formError, submitting, isDirty, handleChange, handleSubmit, fieldRef } = useForm({
     initialValues: task
@@ -53,9 +62,20 @@ export function TaskForm({ task = null, defaultValues, moduleOptions = [], onSub
         onClose();
         return;
       }
-      await onSubmit(toTaskPayload(formValues));
+      const payload = toTaskPayload(formValues);
+      if (!isEdit) {
+        await onSubmit(payload);
+        return;
+      }
+      // Edits that make no real difference (such as spaces the server would trim) send nothing.
+      const changes = changedFields(toTaskPayload(taskToFormValues(startTask)), payload);
+      if (Object.keys(changes).length === 0) onClose();
+      else await onSubmit(changes);
     },
   });
+
+  // Not while saving: this form's own save changes the task too.
+  const changedElsewhere = isEdit && !submitting && !sameTask(task, startTask);
 
   // Unsaved changes are never lost silently: closing a changed form asks first.
   const requestClose = () => {
@@ -104,6 +124,12 @@ export function TaskForm({ task = null, defaultValues, moduleOptions = [], onSub
         <form className={styles.form} onSubmit={handleSubmit} noValidate>
           <div className={styles.fields}>
             {formError && <Alert focusOnShow>{formError}</Alert>}
+            {changedElsewhere && (
+              <Alert tone="info">
+                This task was changed in another tab or on another device while you were editing. Saving will only
+                update the fields you changed here.
+              </Alert>
+            )}
 
             <TextField label="Title" autoComplete="off" data-autofocus {...field("title")} />
 

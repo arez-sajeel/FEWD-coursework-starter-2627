@@ -5,11 +5,13 @@ import {
   loadFailed,
   loadStarted,
   loadSucceeded,
+  remoteChanged,
   taskAdded,
   taskRemoved,
   taskReplaced,
   taskRestored,
   tasksReducer,
+  tasksSynced,
 } from "./tasksReducer";
 
 const essay = { _id: "t1", title: "Essay", status: "not-started" };
@@ -129,5 +131,42 @@ describe("tasksReducer: other actions", () => {
   it("returns the same state object for an unknown action", () => {
     const state = ready();
     expect(tasksReducer(state, { type: "tasks/unknown" })).toBe(state);
+  });
+});
+
+describe("tasksReducer: sync", () => {
+  it("tasksSynced replaces the list without a loading state", () => {
+    const changed = { ...lab, status: "completed" };
+    const next = tasksReducer(ready(), tasksSynced([essay, changed]));
+    expect(next).toEqual({ tasks: [essay, changed], status: "ready", error: null });
+    expect(next.tasks[0]).toBe(essay);
+  });
+
+  it("tasksSynced with an unchanged list returns the same state, so nothing re-renders", () => {
+    const state = ready();
+    expect(tasksReducer(state, tasksSynced([{ ...essay }, { ...lab }, { ...revision }]))).toBe(state);
+  });
+
+  it("tasksSynced recovers from a load error", () => {
+    const state = freeze({ tasks: [], status: "error", error: "Offline" });
+    expect(tasksReducer(state, tasksSynced([essay]))).toEqual({ tasks: [essay], status: "ready", error: null });
+  });
+
+  it("remoteChanged applies another tab's change, keeping this tab's pending writes on top", () => {
+    const pending = new Map([["t2", [{ seq: 1, kind: "update", changes: { status: "completed" } }]]]);
+    const next = tasksReducer(ready(), remoteChanged({ type: "upsert", task: { ...lab, title: "Lab v2" } }, pending));
+    expect(next.tasks[1]).toEqual({ ...lab, title: "Lab v2", status: "completed" });
+  });
+
+  it("remoteChanged removes a task deleted in another tab", () => {
+    expect(titles(tasksReducer(ready(), remoteChanged({ type: "remove", id: "t1" }, new Map())))).toEqual([
+      "Lab report",
+      "Revision",
+    ]);
+  });
+
+  it("remoteChanged is ignored until the list has loaded", () => {
+    const state = freeze({ tasks: [], status: "loading", error: null });
+    expect(tasksReducer(state, remoteChanged({ type: "upsert", task: essay }, new Map()))).toBe(state);
   });
 });

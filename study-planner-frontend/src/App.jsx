@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from "react-router";
 import { RedirectIfAuthed, RequireAuth } from "./components/RouteGuards";
 import { TasksProvider } from "./context/TasksProvider";
+import { useAuth } from "./hooks/useAuth";
 import { AppLayout } from "./layouts/AppLayout";
 import { AuthLayout } from "./layouts/AuthLayout";
 import { BoardPage } from "./pages/BoardPage";
@@ -16,7 +17,11 @@ import { TasksPage } from "./pages/TasksPage";
 //
 // TasksProvider sits inside RequireAuth, so task data only exists while someone is logged
 // in and is discarded on logout: the next user can never see the previous user's tasks.
+// It is also keyed on the token: when another tab logs in as someone else, this tab switches
+// session without logging out first, and the key makes React start a new, empty provider
+// instead of showing the old list until the new one arrives.
 export function App() {
+  const { token } = useAuth();
   return (
     <Routes>
       <Route element={<AuthLayout />}>
@@ -30,7 +35,7 @@ export function App() {
       <Route element={<RequireAuth />}>
         <Route
           element={
-            <TasksProvider>
+            <TasksProvider key={token}>
               <AppLayout />
             </TasksProvider>
           }

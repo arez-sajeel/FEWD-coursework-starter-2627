@@ -144,6 +144,14 @@ export const toTaskPayload = (values) => {
   return payload;
 };
 
+// The fields of `after` whose values differ from `before` (arrays such as tags compared by
+// value). The edit form sends only these, so saving never overwrites a field the user did not
+// touch with the value it had when the form was opened.
+export const changedFields = (before, after) =>
+  Object.fromEntries(
+    Object.entries(after).filter(([field, value]) => JSON.stringify(value) !== JSON.stringify(before[field]))
+  );
+
 // The server's messages start with the field's code name ("startDate cannot be after the
 // deadline"); this swaps in the label the user sees ("Start date cannot be ...").
 export const serverFieldMessage = (field, message) => {

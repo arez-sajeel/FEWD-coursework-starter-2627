@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "./useAuth";
 
 export const preferenceStorageKey = (name, username) => `studyPlanner.${name}.${username}`;
@@ -20,10 +20,19 @@ const readPreference = (key, parse, fallback) => {
 //
 // Returns [value, setValue]; setValue ignores anything parse rejects. Logging out unmounts
 // the pages that use this, so the next user always starts by reading their own key.
+// A change made in another tab (a "storage" event for this key) is picked up straight away.
 export function useUserPreference(name, parse, fallback) {
   const { username } = useAuth();
   const key = preferenceStorageKey(name, username);
   const [value, setStored] = useState(() => readPreference(key, parse, fallback));
+
+  useEffect(() => {
+    const handleStorage = (event) => {
+      if (event.key === key || event.key === null) setStored(readPreference(key, parse, fallback));
+    };
+    window.addEventListener("storage", handleStorage);
+    return () => window.removeEventListener("storage", handleStorage);
+  }, [key, parse, fallback]);
 
   const setValue = useCallback(
     (input) => {

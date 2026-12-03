@@ -9,6 +9,8 @@
 // `error` is only about loading the list. A failed create/update/delete is reported to
 // the caller (and as a toast) and rolled back, so the list stays usable.
 
+import { applyRemoteChange, keepUnchanged } from "../utils/taskSync";
+
 export const initialTasksState = { tasks: [], status: "idle", error: null };
 
 export const TASK_ACTIONS = {
@@ -20,6 +22,8 @@ export const TASK_ACTIONS = {
   REMOVED: "tasks/removed",
   RESTORED: "tasks/restored",
   ERROR_CLEARED: "tasks/errorCleared",
+  SYNCED: "tasks/synced",
+  REMOTE_CHANGED: "tasks/remoteChanged",
 };
 
 export const loadStarted = () => ({ type: TASK_ACTIONS.LOAD_STARTED });
@@ -41,6 +45,14 @@ export const taskRemoved = (id) => ({ type: TASK_ACTIONS.REMOVED, id });
 export const taskRestored = (task, index) => ({ type: TASK_ACTIONS.RESTORED, task, index });
 
 export const errorCleared = () => ({ type: TASK_ACTIONS.ERROR_CLEARED });
+
+// A background refresh: `tasks` is the server's list already merged with pending optimistic
+// changes (mergeServerTasks). Unlike loadSucceeded there is no loading state before it.
+export const tasksSynced = (tasks) => ({ type: TASK_ACTIONS.SYNCED, tasks });
+
+// A change another tab has had confirmed ({ type: "upsert", task } or { type: "remove", id }).
+// `pending` is a copy of this tab's pending writes, so the reducer stays pure.
+export const remoteChanged = (message, pending) => ({ type: TASK_ACTIONS.REMOTE_CHANGED, message, pending });
 
 export function tasksReducer(state, action) {
   switch (action.type) {
@@ -77,6 +89,19 @@ export function tasksReducer(state, action) {
 
     case TASK_ACTIONS.ERROR_CLEARED:
       return { ...state, error: null };
+
+    case TASK_ACTIONS.SYNCED: {
+      const tasks = keepUnchanged(state.tasks, action.tasks);
+      if (tasks === state.tasks && state.status === "ready" && state.error === null) return state;
+      return { tasks, status: "ready", error: null };
+    }
+
+    // Only applied to a loaded list: a list still loading will include the change anyway.
+    case TASK_ACTIONS.REMOTE_CHANGED: {
+      if (state.status !== "ready") return state;
+      const tasks = applyRemoteChange(state.tasks, action.message, action.pending);
+      return tasks === state.tasks ? state : { ...state, tasks };
+    }
 
     default:
       return state;

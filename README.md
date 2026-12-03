@@ -31,6 +31,30 @@ No `.env` file or other setup is needed: every setting has a development default
 | `npm start` | API only, without reload |
 | `npm run seed` | Resets the demo user's tasks |
 
+## Sync and reminders
+
+- **Other tabs in the same browser:** a change confirmed by the server is posted on a
+  `BroadcastChannel` and appears in the other tabs straight away, with no request. Logging out
+  in one tab logs out all of them; logging in as another user switches every tab to that user
+  with an empty, freshly loaded list.
+- **Other devices:** the task list is fetched again every 30 seconds while the tab is visible,
+  and immediately when the tab is shown or focused. Requests never overlap, polling stops while
+  the tab is hidden, and an unchanged list is answered with an empty `304` (ETag).
+- **Reminders:** the bell lists overdue tasks and tasks due today or tomorrow. Optional browser
+  notifications (turned on from the bell) cover tasks due today or tomorrow, once per task per day.
+- **Calendar export:** Export (all tasks or the current view) and Add to calendar (one task)
+  download an `.ics` file of all-day events on the deadline, with a reminder at 09:00 the day before.
+
+Limitations:
+
+- Notifications only appear while the app is open in a tab. Reminders with the app closed would
+  need a service worker and server push, which the app does not have.
+- Android Chrome and iOS Safari only show notifications through a service worker or an installed
+  web app, so there the option shows as unavailable; the reminder list still works.
+- A change on another device can take up to 30 seconds to appear, or until the tab is focused.
+- The `.ics` file is a one-off copy, not a subscription. Google Calendar ignores the file's
+  reminders and uses its own default notifications; Outlook and Apple Calendar keep them.
+
 ## Configuration for deployment
 
 | Variable | Where | Default | Purpose |

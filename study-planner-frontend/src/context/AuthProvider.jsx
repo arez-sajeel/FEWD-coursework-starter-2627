@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AuthContext, SESSION_EXPIRED_MESSAGE } from "./AuthContext";
+import { AuthContext, LOGGED_OUT_ELSEWHERE_MESSAGE, SESSION_EXPIRED_MESSAGE } from "./AuthContext";
 import { ApiError, loginUser, registerUser, setUnauthorizedHandler } from "../services/api";
-import { clearSession, loadSession, saveSession } from "../services/session";
+import { SESSION_KEY, clearSession, loadSession, saveSession } from "../services/session";
 import { msUntilExpiry } from "../utils/token";
 
 // setTimeout stores its delay as a 32-bit signed integer; anything longer fires immediately.
@@ -38,6 +38,26 @@ export function AuthProvider({ children }) {
     });
     return () => setUnauthorizedHandler(null);
   }, [logout]);
+
+  // Tabs share localStorage, and a change to it fires a "storage" event in every other tab
+  // (never in the tab that made it). Logging out in one tab therefore logs out all of them, and
+  // logging in (possibly as someone else) elsewhere switches this tab to that session. App.jsx
+  // keys the task data on the token, so a switch starts from an empty list.
+  useEffect(() => {
+    const handleStorage = (event) => {
+      if (event.key !== SESSION_KEY && event.key !== null) return;
+      const { session: stored } = loadSession();
+      setState((state) => {
+        if (stored === null) {
+          return state.session === null ? state : { session: null, notice: LOGGED_OUT_ELSEWHERE_MESSAGE };
+        }
+        if (stored.token === state.session?.token) return state;
+        return { session: stored, notice: null };
+      });
+    };
+    window.addEventListener("storage", handleStorage);
+    return () => window.removeEventListener("storage", handleStorage);
+  }, []);
 
   // End the session when the token's own expiry time arrives, even if no request is made.
   // A delay too long for setTimeout is skipped; the server's 401 still catches that case.

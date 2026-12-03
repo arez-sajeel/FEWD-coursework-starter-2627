@@ -3,10 +3,12 @@ import { Alert } from "../components/Alert";
 import { Button } from "../components/Button";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { EmptyState } from "../components/EmptyState";
+import { ExportMenu } from "../components/ExportMenu";
 import { PageHeading } from "../components/PageHeading";
 import { TaskForm } from "../components/TaskForm";
 import { TaskList } from "../components/TaskList";
 import { TaskViewLayout } from "../components/TaskViewLayout";
+import { useOpenTaskFromUrl } from "../hooks/useOpenTaskFromUrl";
 import { useSlashShortcut } from "../hooks/useSlashShortcut";
 import { HIDDEN_NOTE, useTaskEditor } from "../hooks/useTaskEditor";
 import { useTaskViewCriteria } from "../hooks/useTaskViewCriteria";
@@ -51,6 +53,7 @@ export function TasksPage() {
     moduleOptions: modules,
     returnFocusRef: newTaskRef,
   });
+  useOpenTaskFromUrl({ tasks, ready: status === "ready", openEdit: editor.openEdit });
 
   const visibleTasks = useMemo(
     () => sortTasks(filterTasks(tasks, deferredCriteria, today), deferredCriteria.sort),
@@ -119,6 +122,7 @@ export function TasksPage() {
   return (
     <>
       <PageHeading title="Tasks" description="Everything you need to get done, in one list.">
+        {status === "ready" && tasks.length > 0 && <ExportMenu allTasks={tasks} viewTasks={visibleTasks} />}
         {status === "ready" && (
           <Button icon="plus" onClick={openCreate} ref={newTaskRef}>
             New task

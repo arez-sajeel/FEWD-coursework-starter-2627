@@ -4,8 +4,10 @@ import { AccountMenu } from "../components/AccountMenu";
 import { Brand } from "../components/Brand";
 import { CompletionHoursPrompt } from "../components/CompletionHoursPrompt";
 import { NavItem } from "../components/NavItem";
+import { ReminderCentre } from "../components/ReminderCentre";
 import { SkipLink } from "../components/SkipLink";
 import { useAuth } from "../hooks/useAuth";
+import { useDeadlineNotifications } from "../hooks/useDeadlineNotifications";
 import { useFocusHeadingOnNavigate } from "../hooks/useFocusHeadingOnNavigate";
 import { useToast } from "../hooks/useToast";
 import { parseTaskQuery, toTaskQuery } from "../utils/taskQuery";
@@ -22,10 +24,12 @@ const NAV_ITEMS = [
 
 // The shell around every logged-in page. One set of elements serves both layouts:
 // mobile-first it is a top bar plus a bottom tab bar; from 900px wide the CSS turns
-// the same header into a left sidebar.
+// the same header into a left sidebar. The reminder bell sits beside the brand in both, and
+// deadline notifications are checked here so they work on every page.
 export function AppLayout() {
   const { username, logout } = useAuth();
   const toast = useToast();
+  const notifications = useDeadlineNotifications();
   const mainRef = useRef(null);
   useFocusHeadingOnNavigate(mainRef);
   // Parsed and written back, so only valid criteria travel and a view's own parameters (the
@@ -44,7 +48,10 @@ export function AppLayout() {
     <div className={styles.shell}>
       <SkipLink />
       <header className={styles.sidebar}>
-        <Brand className={styles.brand} />
+        <div className={styles.topRow}>
+          <Brand className={styles.brand} />
+          <ReminderCentre notifications={notifications} />
+        </div>
         <nav aria-label="Main" className={styles.nav}>
           <ul className={styles.navList}>
             {NAV_ITEMS.map(({ taskView, ...item }) => (

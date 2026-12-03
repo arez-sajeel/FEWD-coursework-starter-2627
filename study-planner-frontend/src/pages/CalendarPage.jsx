@@ -5,6 +5,7 @@ import { CalendarHeader } from "../components/CalendarHeader";
 import { CalendarLegend } from "../components/CalendarLegend";
 import { DayAgenda } from "../components/DayAgenda";
 import { MonthGrid } from "../components/MonthGrid";
+import { ExportMenu } from "../components/ExportMenu";
 import { PageHeading } from "../components/PageHeading";
 import { TaskForm } from "../components/TaskForm";
 import { TaskViewLayout } from "../components/TaskViewLayout";
@@ -183,6 +184,7 @@ export function CalendarPage() {
   return (
     <>
       <PageHeading title="Calendar" description="See your deadlines laid out by month.">
+        {status === "ready" && tasks.length > 0 && <ExportMenu allTasks={tasks} viewTasks={visibleTasks} />}
         {status === "ready" && (
           <Button icon="plus" onClick={() => editor.openCreate()} ref={newTaskRef}>
             New task

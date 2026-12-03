@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  changedFields,
   parseHours,
   parseTags,
   serverFieldMessage,
@@ -228,5 +229,27 @@ describe("serverFieldMessage", () => {
     expect(serverFieldMessage("tags", "each tag must be 1 to 30 characters")).toBe(
       "Each tag must be 1 to 30 characters"
     );
+  });
+});
+
+describe("changedFields", () => {
+  const before = { title: "Essay", deadline: "2026-12-05", tags: ["a", "b"], startDate: null, estimatedHours: 2 };
+
+  it("returns only the fields whose values changed", () => {
+    const after = { ...before, title: "Final essay", estimatedHours: 3 };
+    expect(changedFields(before, after)).toEqual({ title: "Final essay", estimatedHours: 3 });
+  });
+
+  it("compares arrays by value", () => {
+    expect(changedFields(before, { ...before, tags: ["a", "b"] })).toEqual({});
+    expect(changedFields(before, { ...before, tags: ["b", "a"] })).toEqual({ tags: ["b", "a"] });
+  });
+
+  it("notices a value being cleared", () => {
+    expect(changedFields({ ...before, startDate: "2026-12-01" }, before)).toEqual({ startDate: null });
+  });
+
+  it("includes fields that only the new values have", () => {
+    expect(changedFields(before, { ...before, status: "completed" })).toEqual({ status: "completed" });
   });
 });

@@ -138,6 +138,13 @@
   }
 }
 
+/* "Add to calendar" stays an icon with a tooltip at every width, so the title keeps its room. */
+.action.iconOnly {
+  width: var(--tap-target);
+  padding: 0;
+  gap: 0;
+}
+
 /* Completed: visibly done, but still readable and editable. */
 .card[data-status="completed"] {
   background: var(--color-surface-sunken);

@@ -11,8 +11,13 @@ router.use(authenticate);
 
 const TASK_NOT_FOUND = "Task not found";
 
+// The client polls this list to stay fresh. "no-cache" makes the browser check with the server
+// every time (sending the ETag Express adds), so an unchanged list is answered with an empty
+// 304 instead of the whole list. "private" keeps it out of shared caches, and Vary marks the
+// response as specific to the token that asked for it.
 router.get("/", async (req, res) => {
   const filters = validateFilters(req.query);
+  res.set({ "Cache-Control": "private, no-cache", Vary: "Authorization" });
   res.json(await listTasks(req.userId, filters));
 });
 
