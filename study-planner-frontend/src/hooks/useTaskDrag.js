@@ -11,7 +11,9 @@ export const TASK_DRAG_TYPE = "application/x-study-planner-task";
 //                                  check(task)  null if the task may be dropped here, else why not
 //                                  onDrop(task)
 // draggingTask                   the task being dragged, or null
-// over                           { key, error } for the target under the pointer, or null
+// over                           { key, error, pointerLow } for the target under the pointer,
+//                                or null; pointerLow is true while the pointer is in the
+//                                target's lower half, so a message can keep clear of it
 //
 // While dragging, the browser keeps the dataTransfer contents secret (only its types can
 // be read until the drop), so the dragged task is also held in state for check().
@@ -44,7 +46,13 @@ export function useTaskDrag() {
         event.preventDefault();
         event.dataTransfer.dropEffect = "move";
       }
-      setOver((current) => (current?.key === key && current.error === error ? current : { key, error }));
+      const box = event.currentTarget.getBoundingClientRect();
+      const pointerLow = event.clientY > box.top + box.height / 2;
+      setOver((current) =>
+        current?.key === key && current.error === error && current.pointerLow === pointerLow
+          ? current
+          : { key, error, pointerLow }
+      );
     },
     onDragLeave: (event) => {
       if (event.currentTarget.contains(event.relatedTarget)) return;

@@ -28,8 +28,17 @@ No `.env` file or other setup is needed: every setting has a development default
 | `npm test` | Server tests (Node test runner), then frontend tests (Vitest) |
 | `npm run lint` | ESLint on the frontend |
 | `npm run build` | Production build of the frontend into `study-planner-frontend/dist/` |
+| `npm run preview` | Builds the frontend, then serves the production build at http://localhost:4173 with the API. Ctrl+C stops both. |
 | `npm start` | API only, without reload |
 | `npm run seed` | Resets the demo user's tasks |
+
+### Auditing the production build
+
+Run `npm run preview` (stop `npm run dev` first: both use port 3000 for the API). The preview
+server forwards `/api` to the API, as the dev server does, so no configuration is needed.
+For Lighthouse, open http://localhost:4173 in Chrome, log in, go to the page to audit, then
+DevTools > Lighthouse > Analyze page load. The login page can also be audited from the
+command line: `npx lighthouse http://localhost:4173/login --view`.
 
 ## Sync and reminders
 

@@ -13,7 +13,8 @@
     "seed": "npm run seed --prefix server",
     "test": "npm test --prefix server && npm test --prefix study-planner-frontend",
     "lint": "npm run lint --prefix study-planner-frontend",
-    "build": "npm run build --prefix study-planner-frontend"
+    "build": "npm run build --prefix study-planner-frontend",
+    "preview": "npm run build && concurrently --names api,web --prefix-colors blue,magenta --kill-others-on-fail \"npm start\" \"npm run preview --prefix study-planner-frontend\""
   },
   "devDependencies": {
     "concurrently": "^10.0.7"

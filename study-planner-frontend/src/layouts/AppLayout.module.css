@@ -59,6 +59,10 @@
   margin: 0 auto;
 }
 
+.content[data-wide] {
+  max-width: var(--content-max-wide);
+}
+
 /* Desktop: the header becomes a full-height left sidebar and the nav sits inside it. */
 @media (min-width: 56.25rem) {
   .shell {

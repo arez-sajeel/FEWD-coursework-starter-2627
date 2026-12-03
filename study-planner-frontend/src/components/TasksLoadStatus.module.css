@@ -1,0 +1,7 @@
+.loading {
+  color: var(--color-muted);
+}
+
+.retry {
+  margin-top: var(--space-3);
+}

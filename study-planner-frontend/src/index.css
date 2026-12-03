@@ -54,6 +54,7 @@
   --topbar-height: 3.5rem;
   --tabbar-height: 4rem;
   --content-max: 72rem;
+  --content-max-wide: 90rem;
   --tap-target: 2.75rem;
 
   /* Light theme (default) */
@@ -70,7 +71,7 @@
   --color-accent-hover: #3f4ac2;
   --color-accent-soft: #e8eaff;
   --color-on-accent: #ffffff;
-  --color-danger: #c2413a;
+  --color-danger: #b83a33;
   --color-danger-soft: #fdecea;
   --color-success: #23804f;
   --color-success-soft: #e6f5ec;
@@ -87,8 +88,8 @@
   --status-completed-bg: #e3f4ea;
   --status-completed-fg: #1d6a42;
   --priority-low: #5a6478;
-  --priority-medium: #9a6200;
-  --priority-high: #c2413a;
+  --priority-medium: #8f5b00;
+  --priority-high: #b83a33;
 }
 
 /* Dark theme: once for "follow the system", once for a manual choice. */

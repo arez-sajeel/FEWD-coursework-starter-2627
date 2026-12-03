@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { Alert } from "../components/Alert";
 import { Button } from "../components/Button";
 import { CalendarHeader } from "../components/CalendarHeader";
 import { CalendarLegend } from "../components/CalendarLegend";
 import { DayAgenda } from "../components/DayAgenda";
 import { MonthGrid } from "../components/MonthGrid";
+import { EmptyState } from "../components/EmptyState";
 import { ExportMenu } from "../components/ExportMenu";
 import { PageHeading } from "../components/PageHeading";
+import { TasksLoadStatus } from "../components/TasksLoadStatus";
 import { TaskForm } from "../components/TaskForm";
 import { TaskViewLayout } from "../components/TaskViewLayout";
 import { useCalendarMonth } from "../hooks/useCalendarMonth";
@@ -192,23 +193,25 @@ export function CalendarPage() {
         )}
       </PageHeading>
 
-      {status === "loading" && (
-        <p role="status" aria-live="polite">
-          Loading your tasks…
-        </p>
+      <TasksLoadStatus status={status} error={error} onRetry={reload} />
+
+      {status === "ready" && tasks.length === 0 && (
+        <EmptyState
+          icon="calendar"
+          title="No tasks yet"
+          action={
+            <Button icon="plus" onClick={() => editor.openCreate()}>
+              Create your first task
+            </Button>
+          }
+        >
+          <p>Add your coursework and revision with their deadlines to see them laid out by month.</p>
+        </EmptyState>
       )}
 
-      {status === "error" && (
-        <Alert>
-          <p>Your tasks could not be loaded. {error}</p>
-          <Button variant="secondary" icon="refresh" onClick={reload} className={styles.retry}>
-            Try again
-          </Button>
-        </Alert>
-      )}
-
-      {status === "ready" && (
+      {status === "ready" && tasks.length > 0 && (
         <TaskViewLayout
+          view="calendar"
           criteria={criteria}
           modules={modules}
           today={today}

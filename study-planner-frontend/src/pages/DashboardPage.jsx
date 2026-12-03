@@ -1,5 +1,4 @@
 import { useCallback, useMemo, useRef } from "react";
-import { Alert } from "../components/Alert";
 import { Button, ButtonLink } from "../components/Button";
 import { DashboardCard } from "../components/DashboardCard";
 import { EmptyState } from "../components/EmptyState";
@@ -7,6 +6,7 @@ import { EstimateAccuracy } from "../components/EstimateAccuracy";
 import { FocusList } from "../components/FocusList";
 import { ModuleProgress } from "../components/ModuleProgress";
 import { PageHeading } from "../components/PageHeading";
+import { TasksLoadStatus } from "../components/TasksLoadStatus";
 import { SummaryTiles } from "../components/SummaryTiles";
 import { TaskForm } from "../components/TaskForm";
 import { WorkloadChart } from "../components/WorkloadChart";
@@ -89,20 +89,7 @@ export function DashboardPage() {
     <>
       <PageHeading title="Dashboard" description={`Welcome back, ${username}.`} />
 
-      {status === "loading" && (
-        <p role="status" aria-live="polite">
-          Loading your tasks…
-        </p>
-      )}
-
-      {status === "error" && (
-        <Alert>
-          <p>Your dashboard could not be loaded. {error}</p>
-          <Button variant="secondary" icon="refresh" onClick={reload} className={styles.retry}>
-            Try again
-          </Button>
-        </Alert>
-      )}
+      <TasksLoadStatus status={status} error={error} onRetry={reload} />
 
       {status === "ready" && tasks.length === 0 && (
         <EmptyState
@@ -110,7 +97,7 @@ export function DashboardPage() {
           title="Plan your first task"
           action={
             <Button icon="plus" onClick={() => editor.openCreate()} ref={emptyActionRef}>
-              Add your first task
+              Create your first task
             </Button>
           }
         >

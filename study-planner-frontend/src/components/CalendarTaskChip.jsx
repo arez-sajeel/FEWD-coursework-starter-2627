@@ -1,6 +1,7 @@
 import { Icon } from "./Icon";
 import { isMoveShortcut } from "../hooks/useMoveMode";
-import { describeTaskChip } from "../utils/calendar";
+import { describeTaskChip, hasSpan } from "../utils/calendar";
+import { formatDate } from "../utils/dates";
 import { PRIORITY_LABELS, STATUS_LABELS, deadlineStatus } from "../utils/taskDisplay";
 import styles from "./CalendarTaskChip.module.css";
 
@@ -27,9 +28,10 @@ export function StatusIcon({ status, overdue, size = 14 }) {
 }
 
 // A task in the calendar. Clicking opens it for editing; M (while it has focus) starts move
-// mode. Its accessible name gives everything the icons show ("Essay, high priority, not
-// started, overdue, from Tue 1 Dec"). The "row" variant (the mobile day list) also spells
-// out module, status and priority as text.
+// mode. In the month grid only the title is visible, so the chip's accessible name gives
+// everything the icons show ("Essay, high priority, not started, overdue, from Tue 1 Dec").
+// The "row" variant (the mobile day list) spells out module, status and priority as text,
+// so its visible text is its name (plus the start date, for screen readers).
 // `dragProps` makes it draggable in the month grid; `tabIndex` lets the grid keep only the
 // chosen day's tasks in the Tab order.
 export function CalendarTaskChip({
@@ -59,7 +61,7 @@ export function CalendarTaskChip({
       data-priority={task.priority}
       data-overdue={overdue || undefined}
       tabIndex={tabIndex}
-      aria-label={describeTaskChip(task, today)}
+      aria-label={variant === "chip" ? describeTaskChip(task, today) : undefined}
       aria-describedby={describedBy}
       aria-keyshortcuts="M"
       onClick={() => onOpen(task)}
@@ -70,10 +72,16 @@ export function CalendarTaskChip({
       <span className={styles.text}>
         <span className={styles.title}>{task.title}</span>
         {variant === "row" && (
-          <span className={styles.meta}>
-            {task.module} · {STATUS_LABELS[task.status]}
-            {overdue && " · Overdue"} · {PRIORITY_LABELS[task.priority]} priority
-          </span>
+          <>
+            {" "}
+            <span className={styles.meta}>
+              {task.module} · {STATUS_LABELS[task.status]}
+              {overdue && " · Overdue"} · {PRIORITY_LABELS[task.priority]} priority
+              {hasSpan(task) && (
+                <span className="visually-hidden">, from {formatDate(task.startDate, { today })}</span>
+              )}
+            </span>
+          </>
         )}
       </span>
       <PriorityMeter priority={task.priority} />

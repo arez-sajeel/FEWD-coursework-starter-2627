@@ -71,15 +71,35 @@
   min-width: 0;
 }
 
-.title {
+/* In the month grid a title gets two lines, then an ellipsis. Hovering or focusing the chip
+   shows the whole title; it wraps inside the day, so the grid never clips it. */
+.chip[data-variant="chip"] {
+  align-items: flex-start;
+}
+
+.chip[data-variant="chip"] .statusIcon,
+.chip[data-variant="chip"] .meter {
+  margin-top: 1px;
+}
+
+.chip[data-variant="chip"] .title {
+  display: -webkit-box;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: break-word;
+  hyphens: auto;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.chip[data-variant="chip"]:is(:hover, :focus-visible) .title {
+  display: block;
+  -webkit-line-clamp: none;
+  line-clamp: none;
 }
 
 .chip[data-status="completed"] .title {
   text-decoration: line-through;
-  opacity: 0.85;
 }
 
 /* The mobile day list: a full-width row with room for the details. */

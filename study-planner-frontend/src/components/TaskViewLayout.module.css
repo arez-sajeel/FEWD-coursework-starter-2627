@@ -35,20 +35,16 @@
   color: var(--color-muted);
 }
 
-/* Wide screens: the filter panel becomes a permanent column beside the results. */
+/* Wide screens: an open filter panel is a column beside the results (see useFilterPanel). */
 @media (min-width: 75rem) {
-  .layout {
+  .layout[data-open="true"] {
     grid-template-columns: 15rem minmax(0, 1fr);
     align-items: start;
     gap: var(--space-5) var(--space-6);
   }
 
-  .toolbar {
+  .layout[data-open="true"] .toolbar {
     grid-column: 1 / -1;
-  }
-
-  .filters {
-    display: block;
   }
 
   .filtersTitle {

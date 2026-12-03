@@ -5,6 +5,7 @@ import { BOARD_TASKS, cardButton, cardOf, column, columnCards, renderBoard } fro
 import { fakeDataTransfer } from "../test/calendar";
 import { deferred, jsonResponse } from "../test/helpers";
 import { serveTasks } from "../test/tasks";
+import { expectNoAxeViolations } from "../test/axe";
 
 // Today is pinned to Wednesday 2 December 2026. Only Date is faked; user-event's own timers
 // stay real.
@@ -306,30 +307,42 @@ describe("BoardPage work-in-progress limit", () => {
     serveTasks({ tasks: BOARD_TASKS });
     const { user } = await renderBoard();
 
-    const input = within(column("Underway")).getByLabelText("Work-in-progress limit");
+    // The setting is in a popover opened from the Underway column's figures.
+    const limitButton = within(column("Underway")).getByRole("button", { name: "Work-in-progress Limit: 3" });
+    expect(limitButton).toHaveAttribute("aria-expanded", "false");
+    await user.click(limitButton);
+    expect(limitButton).toHaveAttribute("aria-expanded", "true");
+
+    const input = within(column("Underway")).getByRole("spinbutton", { name: "Work-in-progress limit" });
     expect(input).toHaveValue(3);
     await user.clear(input);
     await user.type(input, "2");
 
     expect(within(column("Underway")).getByText("3 underway, your limit is 2: consider finishing one first.")).toBeInTheDocument();
+    expect(limitButton).toHaveAccessibleName("Work-in-progress Limit: 2");
     expect(localStorage.getItem(wipLimitStorageKey("testuser"))).toBe("2");
 
     await user.clear(input);
     await user.type(input, "5");
     expect(screen.queryByText(/consider finishing one first/)).not.toBeInTheDocument();
+
+    // Escape closes the popover and puts focus back on its button.
+    await user.keyboard("{Escape}");
+    expect(limitButton).toHaveAttribute("aria-expanded", "false");
+    expect(limitButton).toHaveFocus();
   });
 
   it("starts from a limit saved earlier and ignores an invalid one", async () => {
     localStorage.setItem(wipLimitStorageKey("testuser"), "2");
     serveTasks({ tasks: BOARD_TASKS });
     const { unmount } = await renderBoard();
-    expect(within(column("Underway")).getByLabelText("Work-in-progress limit")).toHaveValue(2);
+    expect(within(column("Underway")).getByRole("button", { name: "Work-in-progress Limit: 2" })).toBeInTheDocument();
     expect(screen.getByText("3 underway, your limit is 2: consider finishing one first.")).toBeInTheDocument();
     unmount();
 
     localStorage.setItem(wipLimitStorageKey("testuser"), "0");
     await renderBoard();
-    expect(within(column("Underway")).getByLabelText("Work-in-progress limit")).toHaveValue(3);
+    expect(within(column("Underway")).getByRole("button", { name: "Work-in-progress Limit: 3" })).toBeInTheDocument();
   });
 });
 
@@ -373,5 +386,20 @@ describe("BoardPage on a phone", () => {
     expect(screen.getByRole("button", { name: "Completed 2 tasks" })).toHaveAttribute("aria-pressed", "true");
     expect(columnCards("Completed")).toEqual(["Revision", "Poster"]);
     expect(cardButton("Poster")).toHaveFocus();
+  });
+});
+
+describe("BoardPage accessibility", () => {
+  it("has no axe violations, including the open work-in-progress setting and move mode", async () => {
+    serveTasks({ tasks: BOARD_TASKS });
+    const { user } = await renderBoard();
+    await expectNoAxeViolations();
+
+    await user.click(screen.getByRole("button", { name: /^Work-in-progress Limit/ }));
+    await expectNoAxeViolations();
+    await user.keyboard("{Escape}");
+
+    await user.click(screen.getByRole("button", { name: "Move Essay" }));
+    await expectNoAxeViolations();
   });
 });

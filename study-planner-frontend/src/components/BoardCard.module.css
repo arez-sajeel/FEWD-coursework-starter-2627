@@ -143,3 +143,16 @@
   padding: 0 var(--space-2);
   font-size: var(--text-sm);
 }
+
+/* A narrow column (three columns on a tablet or small laptop): the details get the full width
+   and Move goes underneath, instead of squeezing the details into a few words per line. */
+@container board-column (max-width: 20rem) {
+  .card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .move {
+    justify-self: start;
+    margin-left: calc(-1 * var(--space-2));
+  }
+}

@@ -1,15 +1,21 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
-// In development the browser talks only to Vite (port 5173); Vite forwards /api to the
-// Express server, so requests are same-origin and no CORS is involved. A deployed build
-// uses VITE_API_URL instead (see src/services/api.js).
+// The browser talks only to Vite, which forwards /api to the Express server, so requests are
+// same-origin and no CORS is involved: in development (`npm run dev`, port 5173) and when
+// previewing the production build (`npm run preview`, port 4173). A deployed build uses
+// VITE_API_URL instead (see src/services/api.js).
+const apiProxy = {
+  "/api": "http://localhost:3000",
+};
+
 export default defineConfig({
   plugins: [react()],
   server: {
-    proxy: {
-      "/api": "http://localhost:3000",
-    },
+    proxy: apiProxy,
+  },
+  preview: {
+    proxy: apiProxy,
   },
   test: {
     environment: "jsdom",

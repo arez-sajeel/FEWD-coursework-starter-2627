@@ -2,6 +2,7 @@ import { screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { jsonResponse, makeToken, stubFetch } from "./helpers";
 import { readStoredSession, renderApp, validSession } from "./renderApp";
+import { expectNoAxeViolations } from "./axe";
 
 // A small fake API: a working login and an empty task list.
 const fakeApi = () =>
@@ -92,5 +93,14 @@ describe("protected routes", () => {
     expect(await screen.findByRole("heading", { name: "Dashboard" })).toBeInTheDocument();
     expect(screen.getByRole("navigation", { name: "Main" })).toBeInTheDocument();
     expect(screen.getByText("Signed in as").nextSibling).toHaveTextContent("ada");
+  });
+});
+
+describe("NotFoundPage accessibility", () => {
+  it("has no axe violations", async () => {
+    fakeApi();
+    renderApp({ route: "/no-such-page" });
+    await screen.findByRole("heading", { name: "Page not found" });
+    await expectNoAxeViolations();
   });
 });

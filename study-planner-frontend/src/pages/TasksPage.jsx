@@ -1,10 +1,10 @@
 import { useCallback, useMemo, useRef, useState } from "react";
-import { Alert } from "../components/Alert";
 import { Button } from "../components/Button";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { EmptyState } from "../components/EmptyState";
 import { ExportMenu } from "../components/ExportMenu";
 import { PageHeading } from "../components/PageHeading";
+import { TasksLoadStatus } from "../components/TasksLoadStatus";
 import { TaskForm } from "../components/TaskForm";
 import { TaskList } from "../components/TaskList";
 import { TaskViewLayout } from "../components/TaskViewLayout";
@@ -130,20 +130,7 @@ export function TasksPage() {
         )}
       </PageHeading>
 
-      {status === "loading" && (
-        <p role="status" aria-live="polite">
-          Loading your tasks…
-        </p>
-      )}
-
-      {status === "error" && (
-        <Alert>
-          <p>Your tasks could not be loaded. {error}</p>
-          <Button variant="secondary" icon="refresh" onClick={reload} className={styles.retry}>
-            Try again
-          </Button>
-        </Alert>
-      )}
+      <TasksLoadStatus status={status} error={error} onRetry={reload} />
 
       {status === "ready" && tasks.length === 0 && (
         <EmptyState
@@ -161,6 +148,7 @@ export function TasksPage() {
 
       {status === "ready" && tasks.length > 0 && (
         <TaskViewLayout
+          view="tasks"
           criteria={criteria}
           modules={modules}
           today={today}

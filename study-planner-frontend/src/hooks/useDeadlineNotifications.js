@@ -11,16 +11,11 @@ import {
   showNotification,
   subscribeNotificationSupport,
 } from "../services/notifications";
+import { parseBoolean } from "../utils/preferences";
 import { PRIORITY_LABELS } from "../utils/taskDisplay";
 import { markNotified, parseNotifiedLog, tasksToNotify } from "../utils/reminders";
 
 export const NOTIFICATIONS_PREFERENCE = "deadlineNotifications";
-
-const parseBoolean = (value) => {
-  if (value === true || value === "true") return true;
-  if (value === false || value === "false") return false;
-  return null;
-};
 
 const readLog = (key) => {
   try {

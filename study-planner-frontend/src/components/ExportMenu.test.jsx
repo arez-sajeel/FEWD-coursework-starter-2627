@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildCalendar } from "../utils/ics";
 import { day, renderCalendar } from "../test/calendar";
 import { TASKS, renderTasksPage, serveTasks } from "../test/tasks";
+import { expectNoAxeViolations } from "../test/axe";
 
 // Downloading tasks as an .ics file: all of them, the current view, or one task.
 // Today is pinned to Saturday 28 November 2026.
@@ -112,5 +113,14 @@ describe("calendar export", () => {
     await user.click(within(menu).getByRole("button", { name: /^All tasks/ }));
 
     expect(downloads[0].filename).toBe("study-planner-tasks.ics");
+  });
+});
+
+describe("calendar export accessibility", () => {
+  it("has no axe violations while the menu is open", async () => {
+    serveTasks();
+    const { user } = await renderTasksPage();
+    await openExport(user);
+    await expectNoAxeViolations();
   });
 });

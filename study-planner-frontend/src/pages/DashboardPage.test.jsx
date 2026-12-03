@@ -4,6 +4,7 @@ import { capacityStorageKey } from "../hooks/useDailyCapacity";
 import { jsonResponse } from "../test/helpers";
 import { renderApp, validSession } from "../test/renderApp";
 import { cardNames, serveTasks, task } from "../test/tasks";
+import { expectNoAxeViolations } from "../test/axe";
 
 // Today is pinned to Wednesday 2 December 2026. Only Date is faked; user-event's own timers
 // stay real.
@@ -76,7 +77,7 @@ describe("DashboardPage empty and small states", () => {
     expect(screen.getByRole("heading", { name: "Plan your first task" })).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Work on next" })).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Add your first task" }));
+    await user.click(screen.getByRole("button", { name: "Create your first task" }));
     expect(screen.getByRole("dialog", { name: "New task" })).toBeInTheDocument();
   });
 
@@ -110,7 +111,7 @@ describe("DashboardPage empty and small states", () => {
     serveTasks({ override: ({ method }) => (method === "GET" ? jsonResponse(500, { error: "Internal server error" }) : undefined) });
     await renderDashboard();
 
-    expect(screen.getByText("Your dashboard could not be loaded. Internal server error")).toBeInTheDocument();
+    expect(screen.getByText("Your tasks could not be loaded. Internal server error")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
   });
 });
@@ -120,11 +121,11 @@ describe("DashboardPage summary", () => {
     serveTasks({ tasks: TASKS });
     await renderDashboard();
 
-    expect(screen.getByRole("link", { name: "1 task overdue, view in Tasks" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "1 task due today, view in Tasks" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "2 tasks due in the next 7 days, view in Tasks" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "1 Overdue, view these tasks" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "1 Due today, view these tasks" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "2 Due in the next 7 days, view these tasks" })).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "43% complete: 3 of 7 tasks done, view completed tasks" })
+      screen.getByRole("link", { name: "43% Complete · 3 of 7 done, view completed tasks" })
     ).toBeInTheDocument();
   });
 
@@ -132,7 +133,7 @@ describe("DashboardPage summary", () => {
     serveTasks({ tasks: TASKS });
     const { user, location } = await renderDashboard();
 
-    await user.click(screen.getByRole("link", { name: "1 task overdue, view in Tasks" }));
+    await user.click(screen.getByRole("link", { name: "1 Overdue, view these tasks" }));
 
     expect(location()).toBe("/tasks?due=overdue");
     expect(await screen.findByRole("heading", { name: "Tasks", level: 1 })).toBeInTheDocument();
@@ -143,7 +144,7 @@ describe("DashboardPage summary", () => {
     serveTasks({ tasks: TASKS });
     const { user, location } = await renderDashboard();
 
-    await user.click(screen.getByRole("link", { name: "2 tasks due in the next 7 days, view in Tasks" }));
+    await user.click(screen.getByRole("link", { name: "2 Due in the next 7 days, view these tasks" }));
 
     expect(location()).toBe("/tasks?due=week&completed=hide");
     expect(await screen.findByRole("heading", { name: "Tasks", level: 1 })).toBeInTheDocument();
@@ -154,7 +155,7 @@ describe("DashboardPage summary", () => {
     serveTasks({ tasks: TASKS });
     const { user, location } = await renderDashboard();
 
-    await user.click(screen.getByRole("link", { name: /43% complete/ }));
+    await user.click(screen.getByRole("link", { name: /^43% Complete/ }));
 
     expect(location()).toBe("/tasks?status=completed");
     expect(await screen.findByRole("heading", { name: "Tasks", level: 1 })).toBeInTheDocument();
@@ -323,5 +324,20 @@ describe("DashboardPage progress and estimates", () => {
     // 9.5 actual hours against 7 estimated: about 35% longer.
     expect(within(accuracy).getByText("Your tasks take about 35% longer than you estimate.")).toBeInTheDocument();
     expect(within(accuracy).getByText("Estimated 7 h, actually took 9.5 h, across 3 completed tasks.")).toBeInTheDocument();
+  });
+});
+
+describe("DashboardPage accessibility", () => {
+  it("has no axe violations, with tasks and when empty", async () => {
+    serveTasks({ tasks: TASKS });
+    const { unmount } = renderApp({ route: "/dashboard", session: validSession() });
+    await screen.findByRole("heading", { name: "Work on next" });
+    await expectNoAxeViolations();
+    unmount();
+
+    serveTasks({ tasks: [] });
+    renderApp({ route: "/dashboard", session: validSession() });
+    await screen.findByRole("button", { name: "Create your first task" });
+    await expectNoAxeViolations();
   });
 });

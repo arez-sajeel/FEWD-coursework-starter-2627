@@ -2,6 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { jsonResponse } from "../test/helpers";
 import { card, cardNames, renderTasksPage, serveTasks } from "../test/tasks";
+import { expectNoAxeViolations } from "../test/axe";
 
 // Today is pinned to Saturday 28 November 2026 so the deadline labels are predictable.
 // Only Date is faked; user-event's own timers stay real.
@@ -229,5 +230,28 @@ describe("TasksPage delete", () => {
     expect(cardNames()).toEqual(["Essay", "Revision (completed)"]);
     // The card's button is gone, so focus moves somewhere sensible.
     await waitFor(() => expect(screen.getByRole("button", { name: "New task" })).toHaveFocus());
+  });
+});
+
+describe("TasksPage accessibility", () => {
+  it("has no axe violations in the list, the task form and the delete confirmation", async () => {
+    serveTasks();
+    const { user } = await renderTasksPage();
+    await expectNoAxeViolations();
+
+    await user.click(screen.getByRole("button", { name: "New task" }));
+    screen.getByRole("dialog", { name: "New task" });
+    await expectNoAxeViolations();
+    await user.keyboard("{Escape}");
+
+    await user.click(screen.getByRole("button", { name: "Delete Lab report" }));
+    screen.getByRole("alertdialog", { name: "Delete this task?" });
+    await expectNoAxeViolations();
+  });
+
+  it("has no axe violations in its empty states", async () => {
+    serveTasks({ tasks: [] });
+    await renderTasksPage();
+    await expectNoAxeViolations();
   });
 });

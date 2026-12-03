@@ -4,6 +4,7 @@ import { SESSION_EXPIRED_MESSAGE } from "../context/AuthContext";
 import { SESSION_KEY } from "../services/session";
 import { deferred, jsonResponse, makeToken, stubFetch } from "../test/helpers";
 import { renderApp } from "../test/renderApp";
+import { expectNoAxeViolations } from "../test/axe";
 
 const usernameInput = () => screen.getByLabelText("Username");
 const passwordInput = () => screen.getByLabelText("Password");
@@ -104,5 +105,16 @@ describe("LoginPage", () => {
 
     expect(await screen.findByRole("heading", { name: "Dashboard" })).toBeInTheDocument();
     expect(JSON.parse(localStorage.getItem(SESSION_KEY))).toEqual({ token, username: "testuser" });
+  });
+});
+
+describe("LoginPage accessibility", () => {
+  it("has no axe violations, with and without field errors", async () => {
+    stubFetch(() => undefined);
+    const { user } = renderApp({ route: "/login" });
+    await expectNoAxeViolations();
+
+    await user.click(screen.getByRole("button", { name: "Log in" }));
+    await expectNoAxeViolations();
   });
 });

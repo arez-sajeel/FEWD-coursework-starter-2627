@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { bell, openReminders, REMINDER_TASKS, renderWithReminders } from "../test/reminders";
 import { otherTab } from "../test/sync";
 import { task } from "../test/tasks";
+import { expectNoAxeViolations } from "../test/axe";
 
 // Today is pinned to Saturday 28 November 2026.
 beforeEach(() => {
@@ -90,5 +91,13 @@ describe("ReminderCentre", () => {
 
     const panel = await openReminders(user);
     expect(within(panel).getByText("Nothing is overdue or due today or tomorrow.")).toBeInTheDocument();
+  });
+});
+
+describe("ReminderCentre accessibility", () => {
+  it("has no axe violations while open", async () => {
+    const { user } = await renderWithReminders();
+    await openReminders(user);
+    await expectNoAxeViolations();
   });
 });

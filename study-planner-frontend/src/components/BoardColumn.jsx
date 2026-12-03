@@ -3,8 +3,7 @@ import { BoardCard } from "./BoardCard";
 import { Button } from "./Button";
 import { StatusIcon } from "./CalendarTaskChip";
 import { Icon } from "./Icon";
-import { NumberSetting } from "./NumberSetting";
-import { MAX_WIP_LIMIT, MIN_WIP_LIMIT, parseWipLimit } from "../utils/board";
+import { WipLimitSetting } from "./WipLimitSetting";
 import { STATUS_LABELS } from "../utils/taskDisplay";
 import styles from "./BoardColumn.module.css";
 
@@ -14,8 +13,9 @@ const EMPTY_TEXT = {
   completed: "Nothing completed yet.",
 };
 
-// One status column: a heading with its figures, an Add task button, and its cards as a list
-// named by the heading. Underway also has the work-in-progress limit and its warning.
+// One status column: a heading with an Add task button, its figures, and its cards as a list
+// named by the heading. Underway also has the work-in-progress limit (beside its figures)
+// and, when over it, a warning.
 //
 // hiddenBy   "status" or "completed" when the filters fold this column away: its cards are
 //            replaced by a note and a button to show them (the column stays a drop target)
@@ -61,38 +61,28 @@ export function BoardColumn({
           <StatusIcon status={status} size={18} />
           {label}
         </h2>
-        <p id={statsId} className={styles.stats}>
-          {statsText}
-          {unestimated > 0 && (
-            <span className={styles.unestimated}>
-              {" "}
-              {unestimated === 1 ? "1 task has" : `${unestimated} tasks have`} no estimate
-            </span>
-          )}
-        </p>
         <Button variant="ghost" icon="plus" className={styles.add} onClick={() => onAdd(status)}>
           Add task <span className="visually-hidden">to {label}</span>
         </Button>
+        <div className={styles.figures}>
+          <p id={statsId} className={styles.stats}>
+            {statsText}
+            {unestimated > 0 && (
+              <span className={styles.unestimated}>
+                {" "}
+                {unestimated === 1 ? "1 task has" : `${unestimated} tasks have`} no estimate
+              </span>
+            )}
+          </p>
+          {wip && <WipLimitSetting limit={wip.limit} onLimitChange={wip.onLimitChange} />}
+        </div>
       </header>
 
-      {wip && (
-        <div className={styles.wip}>
-          <NumberSetting
-            label="Work-in-progress limit"
-            hint="A soft limit: you can go over it. Saved in this browser."
-            value={wip.limit}
-            onChange={wip.onLimitChange}
-            parse={parseWipLimit}
-            min={MIN_WIP_LIMIT}
-            max={MAX_WIP_LIMIT}
-          />
-          {wip.warning && (
-            <p className={styles.warning}>
-              <Icon name="alert" size={18} className={styles.warningIcon} />
-              <span>{wip.warning}</span>
-            </p>
-          )}
-        </div>
+      {wip?.warning && (
+        <p className={styles.warning}>
+          <Icon name="alert" size={18} className={styles.warningIcon} />
+          <span>{wip.warning}</span>
+        </p>
       )}
 
       {target && (
@@ -110,7 +100,7 @@ export function BoardColumn({
               : "Hidden by your status filter."}{" "}
             {hiddenCount > 0 && `${hiddenCount === 1 ? "1 task matches" : `${hiddenCount} tasks match`} here.`}
           </p>
-          <Button variant="secondary" onClick={() => onShow(status)}>
+          <Button variant="secondary" className={styles.show} onClick={() => onShow(status)}>
             Show {label.toLowerCase()} tasks
           </Button>
         </div>

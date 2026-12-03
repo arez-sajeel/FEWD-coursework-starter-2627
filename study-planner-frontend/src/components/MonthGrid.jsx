@@ -131,6 +131,7 @@ export function MonthGrid({
                   dropProps={dropTarget(day.date)}
                   dropState={over ? (over.error ? "blocked" : "ok") : undefined}
                   dropError={over?.error}
+                  dropErrorAt={over?.pointerLow ? "top" : "bottom"}
                   dragSourceProps={drag.dragSourceProps}
                   moveHintId={moveHintId}
                   onActivate={onActivate}

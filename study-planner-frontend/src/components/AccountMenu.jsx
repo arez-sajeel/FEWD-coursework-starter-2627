@@ -1,13 +1,14 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback, useId, useRef, useState } from "react";
 import { Button } from "./Button";
 import { ThemeToggle } from "./ThemeToggle";
+import { useDismiss } from "../hooks/useDismiss";
 import styles from "./AccountMenu.module.css";
 
 // The signed-in user, the theme choice and Log out.
 // On small screens the panel is a disclosure opened from the top bar (button with
-// aria-expanded; Escape or a click outside closes it). On wide screens the CSS hides the
-// button and always shows the panel at the bottom of the sidebar. One component and one
-// ThemeToggle serve both layouts.
+// aria-expanded; Escape or a click outside closes it, see useDismiss). On wide screens the
+// CSS hides the button and always shows the panel at the bottom of the sidebar. One
+// component and one ThemeToggle serve both layouts.
 export function AccountMenu({ username, onLogout }) {
   const [open, setOpen] = useState(false);
   const panelId = useId();
@@ -15,26 +16,8 @@ export function AccountMenu({ username, onLogout }) {
   const buttonRef = useRef(null);
   const initial = username ? username.charAt(0).toUpperCase() : "?";
 
-  useEffect(() => {
-    if (!open) return undefined;
-
-    const handlePointerDown = (event) => {
-      if (!rootRef.current?.contains(event.target)) setOpen(false);
-    };
-    const handleKeyDown = (event) => {
-      if (event.key === "Escape") {
-        setOpen(false);
-        buttonRef.current?.focus();
-      }
-    };
-
-    document.addEventListener("pointerdown", handlePointerDown);
-    document.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.removeEventListener("pointerdown", handlePointerDown);
-      document.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [open]);
+  const close = useCallback(() => setOpen(false), []);
+  useDismiss({ open, onDismiss: close, rootRef, buttonRef });
 
   return (
     <div ref={rootRef} className={styles.account}>
@@ -49,7 +32,7 @@ export function AccountMenu({ username, onLogout }) {
         <span className={styles.avatar} aria-hidden="true">
           {initial}
         </span>
-        <span className="visually-hidden">Account: </span>
+        <span className="visually-hidden">Account:</span>{" "}
         <span className={styles.triggerName}>{username}</span>
       </button>
 

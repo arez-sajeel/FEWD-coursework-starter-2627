@@ -22,6 +22,9 @@ const NAV_ITEMS = [
   { to: "/board", label: "Board", icon: "board", taskView: true },
 ];
 
+// Calendar and Board lay tasks out across the page, so they may use a wider content area.
+const WIDE_PAGES = ["/calendar", "/board"];
+
 // The shell around every logged-in page. One set of elements serves both layouts:
 // mobile-first it is a top bar plus a bottom tab bar; from 900px wide the CSS turns
 // the same header into a left sidebar. The reminder bell sits beside the brand in both, and
@@ -34,7 +37,7 @@ export function AppLayout() {
   useFocusHeadingOnNavigate(mainRef);
   // Parsed and written back, so only valid criteria travel and a view's own parameters (the
   // calendar's ?month) stay behind.
-  const { search } = useLocation();
+  const { pathname, search } = useLocation();
   const taskSearch = toTaskQuery(parseTaskQuery(search)).toString();
 
   // No navigate() here: once the session is gone, RequireAuth redirects to /login (the
@@ -64,7 +67,7 @@ export function AppLayout() {
         <AccountMenu username={username} onLogout={handleLogout} />
       </header>
       <main id="main" ref={mainRef} tabIndex={-1} className={styles.main}>
-        <div className={styles.content}>
+        <div className={styles.content} data-wide={WIDE_PAGES.includes(pathname) || undefined}>
           <Outlet />
         </div>
       </main>

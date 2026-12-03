@@ -6,8 +6,8 @@ import { MAX_QUERY_LENGTH } from "../utils/taskQuery";
 import styles from "./TaskToolbar.module.css";
 
 // The controls above the task list that are always visible: search, the Filters button that
-// opens the filter panel on smaller screens (with a count of active filters), sort, and
-// whether completed tasks are shown.
+// opens and closes the filter panel (with a count of active filters), sort, and whether
+// completed tasks are shown.
 export function TaskToolbar({
   criteria,
   onSearch,
@@ -53,7 +53,6 @@ export function TaskToolbar({
         <Button
           variant="secondary"
           icon="filter"
-          className={styles.filterToggle}
           aria-expanded={filtersOpen}
           aria-controls={panelId}
           onClick={onToggleFilters}

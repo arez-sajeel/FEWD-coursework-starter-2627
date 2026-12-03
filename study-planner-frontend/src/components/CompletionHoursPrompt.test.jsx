@@ -2,6 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { BOARD_TASKS, cardButton, column, columnCards, renderBoard } from "../test/board";
 import { renderTasksPage, serveTasks, task } from "../test/tasks";
+import { expectNoAxeViolations } from "../test/axe";
 
 // The completion prompt is app-wide; these tests reach it from the board and the task list.
 // (The dashboard's route is covered in DashboardPage.test.jsx.) Today is Wednesday 2 December 2026.
@@ -147,5 +148,15 @@ describe("CompletionHoursPrompt", () => {
 
     expect(await screen.findByText('Changes to "Essay" saved.')).toBeInTheDocument();
     expect(prompt()).not.toBeInTheDocument();
+  });
+});
+
+describe("CompletionHoursPrompt accessibility", () => {
+  it("has no axe violations while asking", async () => {
+    serveTasks({ tasks: BOARD_TASKS });
+    const { user } = await renderBoard();
+    await complete(user, "Essay");
+    await screen.findByRole("region", { name: "“Essay” is done. How long did it take?" });
+    await expectNoAxeViolations();
   });
 });

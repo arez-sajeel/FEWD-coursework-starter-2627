@@ -10,6 +10,8 @@ import styles from "./MonthGrid.module.css";
 //            their name says why
 // moving     move mode is on, so a click anywhere in the day (even on a task) drops it here
 // dropError  why the task being dragged over this day cannot be dropped here
+// dropErrorAt  "top" or "bottom": the edge of the day to show dropError at, away from the
+//            pointer, so the dragged task never covers it
 export function CalendarDay({
   day,
   column,
@@ -21,6 +23,7 @@ export function CalendarDay({
   dropProps,
   dropState,
   dropError,
+  dropErrorAt = "bottom",
   dragSourceProps,
   moveHintId,
   onActivate,
@@ -102,7 +105,7 @@ export function CalendarDay({
       )}
 
       {dropError && (
-        <p className={styles.dropReason} aria-hidden="true">
+        <p className={styles.dropReason} data-at={dropErrorAt} aria-hidden="true">
           {dropError}
         </p>
       )}

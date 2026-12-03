@@ -2,6 +2,9 @@ import { act, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { CALENDAR_TASKS, day, monthHeading, renderCalendar } from "../test/calendar";
 import { cardNames, serveTasks, task } from "../test/tasks";
+import { expectNoAxeViolations } from "../test/axe";
+import { jsonResponse } from "../test/helpers";
+import { renderApp, validSession } from "../test/renderApp";
 
 // Today is pinned to Tuesday 8 December 2026 (see test/calendar.js for the fixtures).
 // Only Date is faked; user-event's own timers stay real.
@@ -244,13 +247,13 @@ describe("CalendarPage on a phone", () => {
     expect(day("Tuesday 8 December")).toHaveAttribute("aria-selected", "true");
     const agenda = () => screen.getByRole("region", { name: /December$/ });
     expect(within(agenda()).getByRole("heading", { name: "Tuesday 8 December" })).toBeInTheDocument();
-    expect(within(agenda()).getByRole("button", { name: /^Revision,/ })).toBeInTheDocument();
+    expect(within(agenda()).getByRole("button", { name: /^Revision Maths · Completed/ })).toBeInTheDocument();
 
     await user.click(day("Thursday 10 December"));
     expect(within(agenda()).getByRole("heading", { name: "Thursday 10 December" })).toBeInTheDocument();
     expect(within(agenda()).getByText("Nothing due on this day.")).toBeInTheDocument();
     const inProgress = within(agenda()).getByRole("list", { name: "In progress on Thu 10 Dec" });
-    expect(within(inProgress).getByRole("button", { name: /^Essay,/ })).toBeInTheDocument();
+    expect(within(inProgress).getByRole("button", { name: /^Essay English · Not started · High priority, from Wed 9 Dec$/ })).toBeInTheDocument();
 
     await user.click(within(agenda()).getByRole("button", { name: "Add task on Thu 10 Dec" }));
     expect(screen.getByLabelText("Deadline")).toHaveValue("2026-12-10");
@@ -268,7 +271,48 @@ describe("CalendarPage on a phone", () => {
 
     expect(requests).toContainEqual({ method: "PUT", path: "/api/tasks/c1", body: { deadline: "2026-12-18" } });
     const agenda = screen.getByRole("region", { name: "Friday 18 December" });
-    expect(within(agenda).getByRole("button", { name: /^Essay,/ })).toBeInTheDocument();
+    expect(within(agenda).getByRole("button", { name: /^Essay English · Not started · High priority, from Wed 9 Dec$/ })).toBeInTheDocument();
     expect(screen.queryByText(/Tap the new day/)).not.toBeInTheDocument();
+  });
+});
+
+// For states without the month grid (renderCalendar waits for the grid).
+const renderCalendarWithoutGrid = async () => {
+  const result = renderApp({ route: "/calendar", session: validSession() });
+  await screen.findByRole("heading", { name: "Calendar", level: 1 });
+  return result;
+};
+
+describe("CalendarPage states and accessibility", () => {
+  it("has no axe violations", async () => {
+    serveTasks({ tasks: CALENDAR_TASKS });
+    await renderCalendar();
+    await expectNoAxeViolations();
+  });
+
+  it("shows the same empty state as the other task views when there are no tasks", async () => {
+    serveTasks({ tasks: [] });
+    const { user } = await renderCalendarWithoutGrid();
+
+    expect(screen.getByRole("heading", { name: "No tasks yet" })).toBeInTheDocument();
+    expect(screen.queryByRole("grid")).not.toBeInTheDocument();
+    await expectNoAxeViolations();
+
+    await user.click(screen.getByRole("button", { name: "Create your first task" }));
+    expect(screen.getByRole("dialog", { name: "New task" })).toBeInTheDocument();
+  });
+
+  it("explains a failed load and tries again on request", async () => {
+    let fail = true;
+    serveTasks({
+      tasks: CALENDAR_TASKS,
+      override: ({ method }) => (method === "GET" && fail ? jsonResponse(500, { error: "Internal server error" }) : undefined),
+    });
+    const { user } = await renderCalendarWithoutGrid();
+
+    expect(await screen.findByText("Your tasks could not be loaded. Internal server error")).toBeInTheDocument();
+    fail = false;
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("grid")).toBeInTheDocument();
   });
 });

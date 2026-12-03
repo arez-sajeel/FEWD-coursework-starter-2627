@@ -1,4 +1,6 @@
+/* Cards lay themselves out by the column's width (see BoardCard.module.css). */
 .column {
+  container: board-column / inline-size;
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
@@ -22,10 +24,13 @@
   background: var(--color-accent-soft);
 }
 
+/* Heading and Add task share a row while they fit, and wrap onto two rows when they do not;
+   the figures (with the Underway limit) always take a row of their own. */
 .header {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: space-between;
   gap: 0 var(--space-2);
 }
 
@@ -34,6 +39,7 @@
   align-items: center;
   gap: var(--space-2);
   font-size: var(--text-md);
+  white-space: nowrap;
 }
 
 .heading[data-status="not-started"] {
@@ -48,8 +54,16 @@
   color: var(--status-completed-fg);
 }
 
+.figures {
+  display: flex;
+  flex-basis: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
 .stats {
-  grid-column: 1 / -1;
   font-size: var(--text-sm);
   color: var(--color-muted);
   font-variant-numeric: tabular-nums;
@@ -60,15 +74,8 @@
 }
 
 .add {
-  grid-column: 2;
-  grid-row: 1;
   padding: 0 var(--space-2);
   font-size: var(--text-sm);
-}
-
-.wip {
-  display: grid;
-  gap: var(--space-2);
 }
 
 /* Over the limit: an icon and a sentence, with the column border as a third signal. */
@@ -125,4 +132,13 @@
   display: grid;
   justify-items: center;
   gap: var(--space-3);
+}
+
+/* "Show completed tasks" may need two lines in a narrow column. */
+.show {
+  max-width: 100%;
+  padding-block: var(--space-2);
+  line-height: var(--leading-tight);
+  white-space: normal;
+  text-align: center;
 }

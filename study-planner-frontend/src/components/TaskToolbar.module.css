@@ -122,10 +122,3 @@
     pointer-events: none;
   }
 }
-
-/* Wide screens show the filter panel as a permanent column, so no button is needed. */
-@media (min-width: 75rem) {
-  .filterToggle {
-    display: none;
-  }
-}
