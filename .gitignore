@@ -1,7 +1,7 @@
 # Root .gitignore: applies to the whole repo (server/ and study-planner-frontend/).
 # The per-folder .gitignore files from the starter still apply as well.
 
-# Dependencies: markers recreate these with `npm install`
+# Dependencies: recreated with npm install
 node_modules/
 
 # Build output

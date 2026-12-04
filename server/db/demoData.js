@@ -200,7 +200,7 @@ const insertDemoTasks = async (userId) => {
 };
 
 // Run on server start: if there are no users at all (for example a fresh clone, where
-// the .db files are not in git), create the demo account so markers can log in.
+// the .db files are not in git), create the demo account so a fresh clone has an account to log in with.
 // Returns true if it created anything.
 export const ensureDemoData = async () => {
   if ((await countUsers()) > 0) return false;

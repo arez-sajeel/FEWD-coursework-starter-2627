@@ -13,7 +13,7 @@ the student must understand, evaluate and be able to explain every line.
 - Tasks: title, module, description, deadline, priority; status `not-started | underway | completed`.
 - List view **and** calendar view. Keyword search. Filters: module, deadline, status. Edit, delete.
 - Reject invalid/illogical dates on **both** client and server.
-- Single-page app. Markers must be able to run it with **only `npm install`** (no .env, no manual config).
+- Single-page app. A fresh clone must run with **only `npm install`** (no .env, no manual config).
   Any env var needs a safe development default.
 
 ## Conventions
