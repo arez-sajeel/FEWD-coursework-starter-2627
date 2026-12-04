@@ -1,5 +1,6 @@
 import { Alert } from "./Alert";
 import { Button } from "./Button";
+import { SlowRequestNotice } from "./SlowRequestNotice";
 import styles from "./TasksLoadStatus.module.css";
 
 // What a page shows while the task list is not ready: a loading message (a status, so it is
@@ -8,9 +9,12 @@ import styles from "./TasksLoadStatus.module.css";
 export function TasksLoadStatus({ status, error, onRetry }) {
   if (status === "loading") {
     return (
-      <p role="status" aria-live="polite" className={styles.loading}>
-        Loading your tasks…
-      </p>
+      <>
+        <p role="status" aria-live="polite" className={styles.loading}>
+          Loading your tasks…
+        </p>
+        <SlowRequestNotice active />
+      </>
     );
   }
   if (status === "error") {

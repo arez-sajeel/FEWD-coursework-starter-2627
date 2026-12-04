@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { Link, useLocation } from "react-router";
 import { Alert } from "../components/Alert";
 import { Button } from "../components/Button";
+import { SlowRequestNotice } from "../components/SlowRequestNotice";
 import { TextField } from "../components/TextField";
 import { useAuth } from "../hooks/useAuth";
 import { useForm } from "../hooks/useForm";
@@ -90,6 +91,8 @@ export function RegisterPage() {
           {submitting ? "Creating account…" : "Create account"}
         </Button>
       </form>
+
+      <SlowRequestNotice active={submitting} />
 
       <p className={styles.footer}>
         Already have an account?{" "}

@@ -58,7 +58,7 @@ flowchart LR
   makes a cross-origin request.
 - A deployed frontend can call an API on another origin by building with `VITE_API_URL`. The API
   then allows that origin through `CORS_ORIGIN`; see the
-  [README](../README.md#configuration-for-deployment).
+  [README](../README.md#deployment).
 - NeDB keeps each collection in memory and appends changes to its file. In test mode it is
   memory-only ([`db/database.js`](../server/db/database.js)).
 

@@ -53,6 +53,6 @@ describe("starting the server on a port that is already in use", () => {
     assert.match(stderr, new RegExp(`Port ${port} is already in use`));
     assert.match(stderr, /PORT environment variable/);
     assert.doesNotMatch(stderr, /\bat .+:\d+:\d+|TypeError|node:internal/);
-    assert.doesNotMatch(stdout, /Server running/);
+    assert.doesNotMatch(stdout, /Server listening/);
   });
 });

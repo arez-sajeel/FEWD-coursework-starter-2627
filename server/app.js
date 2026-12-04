@@ -8,12 +8,13 @@ import userRoutes from "./routes/users.js";
 import { notFoundHandler, errorHandler } from "./middleware/errorHandler.js";
 
 // Builds the Express app without starting it, so tests can run it on any port.
-// `loginRateLimit` overrides the config, which lets a test switch the limiter on.
-export const createApp = ({ loginRateLimit = config.loginRateLimit } = {}) => {
+// `loginRateLimit` and `trustProxy` override the config, which lets a test switch the limiter
+// on and put it behind a pretend proxy.
+export const createApp = ({ loginRateLimit = config.loginRateLimit, trustProxy = config.trustProxy } = {}) => {
   const app = express();
 
   app.disable("x-powered-by");
-  if (config.trustProxy) app.set("trust proxy", 1);
+  if (trustProxy) app.set("trust proxy", trustProxy);
   // Pinned so query values are only ever strings or arrays of strings, never objects.
   app.set("query parser", "simple");
 

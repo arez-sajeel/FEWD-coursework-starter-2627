@@ -20,3 +20,6 @@ export const createUser = async ({ username, passwordHash }) => {
 export const findUserForLogin = (username) => userDB.findOne({ username });
 
 export const countUsers = () => userDB.count({});
+
+// Only checks that the account exists; the hash is not returned.
+export const userExists = async (id) => (await userDB.count({ _id: id })) > 0;

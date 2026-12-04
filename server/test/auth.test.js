@@ -4,6 +4,7 @@ import { describe, it, before, after } from "node:test";
 import assert from "node:assert/strict";
 import jwt from "jsonwebtoken";
 import config from "../config.js";
+import { userDB } from "../db/database.js";
 
 describe("registration (bug 8)", () => {
   let server, api;
@@ -173,5 +174,56 @@ describe("login rate limiting", () => {
     const statuses = [];
     for (let i = 0; i < 4; i++) statuses.push((await attempt()).status);
     assert.deepEqual(statuses, [401, 401, 401, 429]);
+  });
+});
+
+// On a host the API sits behind a proxy that adds the client's address to X-Forwarded-For.
+// With trust proxy 1, req.ip is the last address in that header: the one the proxy added.
+describe("login rate limiting behind one proxy", () => {
+  let server, api;
+  before(async () => {
+    server = await startServer({ loginRateLimit: { enabled: true, windowMs: 60_000, limit: 2 }, trustProxy: 1 });
+    api = server.api;
+  });
+  after(() => server.close());
+
+  const attempt = (forwardedFor) =>
+    api("POST", "/api/users/login", {
+      body: { username: "x", password: "wrong-pass" },
+      headers: { "X-Forwarded-For": forwardedFor },
+    });
+
+  it("limits each client separately, not everyone behind the proxy together", async () => {
+    const first = [];
+    for (let i = 0; i < 3; i++) first.push((await attempt("203.0.113.1")).status);
+    assert.deepEqual(first, [401, 401, 429]);
+    assert.equal((await attempt("203.0.113.2")).status, 401);
+  });
+
+  it("ignores addresses a client adds to the header itself", async () => {
+    for (let i = 0; i < 2; i++) await attempt("203.0.113.3");
+    const spoofed = await attempt("198.51.100.7, 203.0.113.3");
+    assert.equal(spoofed.status, 429);
+  });
+});
+
+// A database wipe (the free host's disk does not survive a restart) leaves tokens that are
+// correctly signed but belong to an account that no longer exists.
+describe("a token for an account that no longer exists", () => {
+  let server, api;
+  before(async () => {
+    server = await startServer();
+    api = server.api;
+  });
+  after(() => server.close());
+
+  it("returns 401 once the account is gone", async () => {
+    const user = await registerAndLogin(api, "wiped-user");
+    assert.equal((await api("GET", "/api/tasks", { token: user.token })).status, 200);
+
+    await userDB.remove({ _id: user.id }, {});
+    const res = await api("GET", "/api/tasks", { token: user.token });
+    assert.equal(res.status, 401);
+    assert.equal(res.body.error, "Invalid or expired token");
   });
 });

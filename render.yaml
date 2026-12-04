@@ -1,0 +1,56 @@
+# Render Blueprint: the API (a Node web service) and the frontend (a static site), both on the
+# free plan. Each service builds only its own folder (rootDir), so the root package.json and
+# its postinstall are not used on Render.
+services:
+  - type: web
+    name: study-planner-api
+    runtime: node
+    plan: free
+    region: frankfurt
+    rootDir: server
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: 24.11.0
+      # A random 256-bit value, generated once by Render and kept only there.
+      - key: JWT_SECRET
+        generateValue: true
+      # Number of proxies in front of the API; see "Deployment" in README.md.
+      - key: TRUST_PROXY
+        value: "1"
+      # The static site's public URL, so CORS allows that origin only.
+      - key: CORS_ORIGIN
+        fromService:
+          type: web
+          name: study-planner
+          envVarKey: RENDER_EXTERNAL_URL
+
+  - type: web
+    name: study-planner
+    runtime: static
+    rootDir: study-planner-frontend
+    # Vite is a devDependency, hence --include=dev. The build stops if API_URL is empty, rather
+    # than producing a site that calls /api on itself.
+    buildCommand: npm ci --include=dev && VITE_API_URL="${API_URL:?API_URL is not set}/api" npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: NODE_VERSION
+        value: 24.11.0
+      - key: VITE_SHOW_DEMO_ACCOUNT
+        value: "true"
+      # The API's public URL. Vite builds it into the JavaScript, so a change needs a rebuild.
+      - key: API_URL
+        fromService:
+          type: web
+          name: study-planner-api
+          envVarKey: RENDER_EXTERNAL_URL
+    # Any path that is not a real file (/tasks, /calendar?...) gets index.html, and the
+    # React router shows the page. Real files such as /assets/*.js are served as they are.
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html

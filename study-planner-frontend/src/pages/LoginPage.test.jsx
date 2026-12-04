@@ -1,5 +1,6 @@
-import { screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { act, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { SLOW_REQUEST_DELAY_MS, SLOW_REQUEST_MESSAGE } from "../components/SlowRequestNotice";
 import { SESSION_EXPIRED_MESSAGE } from "../context/AuthContext";
 import { SESSION_KEY } from "../services/session";
 import { deferred, jsonResponse, makeToken, stubFetch } from "../test/helpers";
@@ -105,6 +106,58 @@ describe("LoginPage", () => {
 
     expect(await screen.findByRole("heading", { name: "Dashboard" })).toBeInTheDocument();
     expect(JSON.parse(localStorage.getItem(SESSION_KEY))).toEqual({ token, username: "testuser" });
+  });
+});
+
+describe("LoginPage while the server is slow to answer", () => {
+  it("explains a long wait (a sleeping server waking up) and clears it when the answer comes", async () => {
+    // shouldAdvanceTime lets real time move the fake clock too, so findBy* can still poll.
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const response = deferred();
+    stubFetch(() => response.promise);
+    const { user } = renderApp({ route: "/login", fakeTimers: true });
+
+    await user.type(usernameInput(), "testuser");
+    await user.type(passwordInput(), "password123");
+    await user.click(screen.getByRole("button", { name: "Log in" }));
+
+    expect(screen.queryByText(SLOW_REQUEST_MESSAGE)).not.toBeInTheDocument();
+    await act(() => vi.advanceTimersByTimeAsync(SLOW_REQUEST_DELAY_MS));
+    expect(screen.getByText(SLOW_REQUEST_MESSAGE)).toHaveAttribute("role", "status");
+
+    response.resolve(jsonResponse(401, { error: "Invalid username or password" }));
+    expect(await screen.findByText("Invalid username or password")).toBeInTheDocument();
+    expect(screen.queryByText(SLOW_REQUEST_MESSAGE)).not.toBeInTheDocument();
+  });
+});
+
+describe("LoginPage demo account hint", () => {
+  const hint = () => screen.queryByText(/Demo account:/);
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("is shown in development", () => {
+    stubFetch(() => undefined);
+    renderApp({ route: "/login" });
+    expect(hint()).toBeInTheDocument();
+  });
+
+  it("is hidden in a production build by default", () => {
+    vi.stubEnv("DEV", false);
+    vi.stubEnv("VITE_SHOW_DEMO_ACCOUNT", "");
+    stubFetch(() => undefined);
+    renderApp({ route: "/login" });
+    expect(hint()).not.toBeInTheDocument();
+  });
+
+  it("is shown in a production build made with VITE_SHOW_DEMO_ACCOUNT=true", () => {
+    vi.stubEnv("DEV", false);
+    vi.stubEnv("VITE_SHOW_DEMO_ACCOUNT", "true");
+    stubFetch(() => undefined);
+    renderApp({ route: "/login" });
+    expect(hint()).toHaveTextContent("Demo account: testuser / password123");
   });
 });
 

@@ -20,7 +20,7 @@ const startChildServer = () =>
     let output = "";
     const onData = (chunk) => {
       output += chunk;
-      const match = /http:\/\/localhost:(\d+)/.exec(output);
+      const match = /listening on port (\d+)/.exec(output);
       if (match) {
         child.stdout.off("data", onData);
         resolve({ child, baseUrl: `http://127.0.0.1:${match[1]}` });

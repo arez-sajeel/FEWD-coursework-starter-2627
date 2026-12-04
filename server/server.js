@@ -33,5 +33,5 @@ const server = createApp().listen(config.port, (error) => {
     process.exitCode = 1;
     return;
   }
-  console.log(`Server running on http://localhost:${server.address().port}`);
+  console.log(`Server listening on port ${server.address().port}`);
 });

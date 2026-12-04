@@ -8,11 +8,13 @@ Counts from a full run on Node 24.11 (Windows 11):
 
 | Suite | Runner | Files | Tests | Result |
 |---|---|---|---|---|
-| Server | `node --test` | 11 | 132 (21 suites) | all pass |
-| Frontend | Vitest 5 | 45 | 678 | all pass |
-| **Total** | | **56** | **810** | |
+| Server | `node --test` | 12 | 150 (25 suites) | all pass |
+| Frontend | Vitest 5 | 46 | 686 | all pass |
+| **Total** | | **58** | **836** | |
 
-The same 810 tests also pass on Node 22.13.0, the oldest version allowed by `engines`.
+Before the deployment changes (`render.yaml` and the changes made for it), the 810 tests at that
+time also passed on Node 22.13.0, the oldest version allowed by `engines`. The current suite has
+not been run on 22.13.
 
 The server suite takes about 11 seconds. The frontend suite took about 4 minutes on the machine
 used (Vitest's reported duration); most of that is jsdom start-up and the page tests.
@@ -54,9 +56,9 @@ Test files sit next to the code they test, as `*.test.js` or `*.test.jsx`.
 |---|---|---|
 | Unit tests of pure functions and the reducer | 25 | 441 |
 | Client/server validation contract | 1 | 40 |
-| Component and page tests | 16 | 169 |
+| Component and page tests | 17 | 177 |
 | Whole-app integration tests in `src/test/` | 3 | 28 |
-| **Total** | **45** | **678** |
+| **Total** | **46** | **686** |
 
 ### Unit tests of pure functions (441 tests)
 
@@ -120,7 +122,7 @@ not in the frontend build.
 - **8 date cases.** The client's and server's `isRealDate` must agree on leap days, 31 April,
   single-digit months and empty strings.
 
-### Component and page tests (169 tests)
+### Component and page tests (177 tests)
 
 These render real components, or the whole app at a route, with Testing Library and drive them
 with `user-event` as a user would.
@@ -139,20 +141,21 @@ with `user-event` as a user would.
   delivers messages to the other channels with the same name, never back to the sender.
 - `setup.js` adds stand-ins for `<dialog>`'s `showModal`/`close` and for `matchMedia`, which jsdom
   lacks. After each test it clears `localStorage` and restores real timers.
-- Fake timers are used where time matters: midnight roll-over, polling, toasts and dates near
-  today.
+- Fake timers are used where time matters: midnight roll-over, polling, toasts, dates near
+  today and the slow-request notice.
+- `vi.stubEnv` sets build-time values such as `VITE_SHOW_DEMO_ACCOUNT`.
 
 | File | Tests | File | Tests |
 |---|---|---|---|
-| `pages/BoardPage` | 23 | `components/CompletionHoursPrompt` | 9 |
-| `pages/DashboardPage` | 20 | `components/NotificationToggle` | 9 |
-| `pages/CalendarPage` | 19 | `components/ReminderCentre` | 9 |
-| `pages/TasksPage.filters` | 14 | `pages/CalendarPage.reschedule` | 8 |
-| `pages/TasksPage` | 13 | `components/ExportMenu` | 7 |
-| `context/TasksProvider` | 13 | `pages/LoginPage` | 7 |
-| `context/TasksProvider.sync` | 10 | `components/Dialog` | 4 |
-| | | `components/AccountMenu` | 3 |
-| | | `pages/RegisterPage` | 1 |
+| `pages/BoardPage` | 23 | `components/NotificationToggle` | 9 |
+| `pages/DashboardPage` | 20 | `components/ReminderCentre` | 9 |
+| `pages/CalendarPage` | 19 | `pages/CalendarPage.reschedule` | 8 |
+| `pages/TasksPage.filters` | 14 | `components/ExportMenu` | 7 |
+| `pages/TasksPage` | 13 | `components/Dialog` | 4 |
+| `context/TasksProvider` | 13 | `components/SlowRequestNotice` | 4 |
+| `pages/LoginPage` | 11 | `components/AccountMenu` | 3 |
+| `context/TasksProvider.sync` | 10 | `pages/RegisterPage` | 1 |
+| `components/CompletionHoursPrompt` | 9 | | |
 
 `TasksProvider.test.jsx` and `TasksProvider.sync.test.jsx` cover the optimistic update and rollback
 paths and the polling merge. They render the provider with a small `Probe` component that shows
@@ -221,8 +224,10 @@ Most files are **HTTP integration tests**:
 - The tests send real HTTP requests with `fetch` and check status codes, bodies and headers.
 - Helpers register and log in users and create tasks through the API.
 
-Two files are **child-process tests**:
+Three files start **child processes**:
 
+- [`config.test.js`](../server/test/config.test.js) loads only `config.js` in a new Node process
+  with `NODE_ENV=production`, so the production start-up checks run without opening a database.
 - [`crash.test.js`](../server/test/crash.test.js) starts the real `server.js` as a separate Node
   process. After each malformed request it checks that the process is still running and that the
   response contains no stack trace.
@@ -232,7 +237,8 @@ Two files are **child-process tests**:
 
 | File | Tests | Covers |
 |---|---|---|
-| [`auth.test.js`](../server/test/auth.test.js) | 35 | Registration rules, response without the hash, 409 for duplicates; login, operator injection, the same 401 for an unknown user and a wrong password; Bearer parsing and 9 kinds of bad token; the login rate limit |
+| [`auth.test.js`](../server/test/auth.test.js) | 38 | Registration rules, response without the hash, 409 for duplicates; login, operator injection, the same 401 for an unknown user and a wrong password; Bearer parsing and 9 kinds of bad token; 401 for a token whose user no longer exists; the login rate limit, directly and behind one trusted proxy (separate limits per client, a spoofed `X-Forwarded-For` entry ignored) |
+| [`config.test.js`](../server/test/config.test.js) | 15 | `TRUST_PROXY` parsing; with `NODE_ENV=production`, `config.js` loads with `JWT_SECRET` and `CORS_ORIGIN` set and refuses to load without either |
 | [`dates.test.js`](../server/test/dates.test.js) | 29 | `isRealDate`; deadline and start-date rules on create and update; editing an overdue task |
 | [`validation.test.js`](../server/test/validation.test.js) | 27 | Mass assignment, defaults, trimming, every field's limits, a `PUT` with no known fields, all errors reported at once |
 | [`filters.test.js`](../server/test/filters.test.js) | 10 | Query filters scoped to the caller, bracket syntax, invalid and repeated parameters, database path independent of the working directory |

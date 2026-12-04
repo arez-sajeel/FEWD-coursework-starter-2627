@@ -2,12 +2,17 @@ import { useEffect } from "react";
 import { Link, useLocation } from "react-router";
 import { Alert } from "../components/Alert";
 import { Button } from "../components/Button";
+import { SlowRequestNotice } from "../components/SlowRequestNotice";
 import { TextField } from "../components/TextField";
 import { useAuth } from "../hooks/useAuth";
 import { useForm } from "../hooks/useForm";
 import { useToast } from "../hooks/useToast";
 import { validateLogin } from "../utils/authValidation";
 import styles from "./AuthForm.module.css";
+
+// The demo account's details are shown in development, and in a build made with
+// VITE_SHOW_DEMO_ACCOUNT=true (the public demo deployment). Both values are fixed at build time.
+const showDemoAccount = () => import.meta.env.DEV || import.meta.env.VITE_SHOW_DEMO_ACCOUNT === "true";
 
 export function LoginPage() {
   const { login, notice, clearNotice } = useAuth();
@@ -72,7 +77,9 @@ export function LoginPage() {
         </Button>
       </form>
 
-      {import.meta.env.DEV && (
+      <SlowRequestNotice active={submitting} />
+
+      {showDemoAccount() && (
         <p className={styles.demo}>
           Demo account: <code>testuser</code> / <code>password123</code>
         </p>

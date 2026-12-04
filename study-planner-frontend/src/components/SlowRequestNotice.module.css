@@ -1,0 +1,6 @@
+/* Takes no space while empty, so the waiting state does not shift the layout. */
+.notice:not(:empty) {
+  margin-top: var(--space-4);
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}

@@ -50,7 +50,7 @@ These errors can come from any route:
 | 413 | `Request body is too large` | The body is over 100 kB |
 | 4xx | `Bad request` | Any other client error raised by the JSON body parser, which keeps its own status |
 | 401 | `Authentication required` | Task route: no `Authorization` header, or it is not `Bearer <token>` |
-| 401 | `Invalid or expired token` | Task route: bad signature, expired, not HS256, or the payload has no string `userId` |
+| 401 | `Invalid or expired token` | Task route: bad signature, expired, not HS256, the payload has no string `userId`, or that user no longer exists (for example after the database was wiped) |
 | 404 | `Not found` | No route matches the method and path |
 | 500 | `Internal server error` | Any unexpected error. No details are sent; the error is logged on the server |
 
