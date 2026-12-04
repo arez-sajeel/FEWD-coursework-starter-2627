@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  errorCleared,
   initialTasksState,
   loadFailed,
   loadStarted,
@@ -51,11 +50,6 @@ describe("tasksReducer: loading", () => {
       status: "error",
       error: "Cannot reach the server",
     });
-  });
-
-  it("errorCleared removes the error only", () => {
-    const state = freeze({ tasks: [essay], status: "error", error: "Offline" });
-    expect(tasksReducer(state, errorCleared())).toEqual({ tasks: [essay], status: "error", error: null });
   });
 });
 

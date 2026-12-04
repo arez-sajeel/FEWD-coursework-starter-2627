@@ -21,7 +21,6 @@ export const TASK_ACTIONS = {
   REPLACED: "tasks/replaced",
   REMOVED: "tasks/removed",
   RESTORED: "tasks/restored",
-  ERROR_CLEARED: "tasks/errorCleared",
   SYNCED: "tasks/synced",
   REMOTE_CHANGED: "tasks/remoteChanged",
 };
@@ -43,8 +42,6 @@ export const taskRemoved = (id) => ({ type: TASK_ACTIONS.REMOVED, id });
 
 // Puts a removed task back at its old position (rollback of a failed delete).
 export const taskRestored = (task, index) => ({ type: TASK_ACTIONS.RESTORED, task, index });
-
-export const errorCleared = () => ({ type: TASK_ACTIONS.ERROR_CLEARED });
 
 // A background refresh: `tasks` is the server's list already merged with pending optimistic
 // changes (mergeServerTasks). Unlike loadSucceeded there is no loading state before it.
@@ -86,9 +83,6 @@ export function tasksReducer(state, action) {
         tasks: [...others.slice(0, index), action.task, ...others.slice(index)],
       };
     }
-
-    case TASK_ACTIONS.ERROR_CLEARED:
-      return { ...state, error: null };
 
     case TASK_ACTIONS.SYNCED: {
       const tasks = keepUnchanged(state.tasks, action.tasks);

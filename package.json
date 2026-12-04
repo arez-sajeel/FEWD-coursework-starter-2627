@@ -4,10 +4,10 @@
   "private": true,
   "description": "Student Study Planner: React + Vite frontend and Express + NeDB API",
   "engines": {
-    "node": ">=22"
+    "node": ">=22.13"
   },
   "scripts": {
-    "postinstall": "npm install --prefix server && npm install --prefix study-planner-frontend",
+    "postinstall": "cd server && npm install && cd ../study-planner-frontend && npm install",
     "dev": "concurrently --names api,web --prefix-colors blue,magenta --kill-others-on-fail \"npm run dev --prefix server\" \"npm run dev --prefix study-planner-frontend\"",
     "start": "npm start --prefix server",
     "seed": "npm run seed --prefix server",
