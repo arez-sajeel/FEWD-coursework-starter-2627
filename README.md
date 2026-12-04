@@ -9,8 +9,8 @@ read or change their own tasks, and the server enforces this.
 
 ## Live demo
 
-- **App:** LIVE_APP_URL
-- **API:** LIVE_API_URL
+- **App:** https://study-planner-hfdb.onrender.com
+- **API:** https://study-planner-api-u8op.onrender.com
 - **Demo account:** **`testuser`** / **`password123`** (also shown on the login page), or register
   a new account.
 
@@ -187,16 +187,24 @@ Blueprint that defines both parts as free services:
   settings.
 - The build command stops with an error if the API's URL is empty, rather than producing a site
   that sends its requests to itself.
-- Each service reads the other's public URL from Render (`fromService` with
-  `RENDER_EXTERNAL_URL`): the site's URL becomes the API's `CORS_ORIGIN`, and the API's URL
-  becomes the site's `VITE_API_URL`.
+- The two URLs that link the services are entered in the dashboard, not in `render.yaml`:
+  the site's URL as the API's `CORS_ORIGIN`, and the API's URL as the site's `API_URL`. Both are
+  `sync: false` in the Blueprint, so a Blueprint sync never sets or overwrites them. Render adds
+  a suffix to a service's URL when its name is already taken (here `-u8op` and `-hfdb`), so the
+  URLs are only known once the services exist. Reading them from Render in the Blueprint
+  (`fromService` with `RENDER_EXTERNAL_URL`) was tried first. The value arrived empty, and the
+  API refused to start because `CORS_ORIGIN` was not set.
 
 To deploy:
 
 1. Push a branch that contains `render.yaml` to GitHub.
 2. In the Render dashboard, choose **New > Blueprint**, connect the repository, select the
-   branch and apply the Blueprint. Render creates both services and deploys them.
-3. When both deploys have finished, the two `onrender.com` URLs are on the services' pages.
+   branch and apply the Blueprint. Render creates both services. Their first deploys fail until
+   step 3 is done: the API refuses to start without `CORS_ORIGIN`, and the site's build stops
+   without `API_URL`.
+3. Copy each service's `onrender.com` URL from its page, with no trailing slash. Set it under the
+   other service's **Environment**: the site's URL as the API's `CORS_ORIGIN`, and the API's URL
+   (without `/api`) as the site's `API_URL`. Save, and deploy both services again.
 
 ### Environment variables
 

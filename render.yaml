@@ -22,12 +22,10 @@ services:
       # Number of proxies in front of the API; see "Deployment" in README.md.
       - key: TRUST_PROXY
         value: "1"
-      # The static site's public URL, so CORS allows that origin only.
+      # The static site's public URL (no trailing slash), so CORS allows that origin only.
+      # Entered in the dashboard: sync: false means the Blueprint never sets or overwrites it.
       - key: CORS_ORIGIN
-        fromService:
-          type: web
-          name: study-planner
-          envVarKey: RENDER_EXTERNAL_URL
+        sync: false
 
   - type: web
     name: study-planner
@@ -42,12 +40,10 @@ services:
         value: 24.11.0
       - key: VITE_SHOW_DEMO_ACCOUNT
         value: "true"
-      # The API's public URL. Vite builds it into the JavaScript, so a change needs a rebuild.
+      # The API's public URL (no trailing slash, no /api). Vite builds it into the JavaScript,
+      # so a change needs a rebuild. Entered in the dashboard, like CORS_ORIGIN above.
       - key: API_URL
-        fromService:
-          type: web
-          name: study-planner-api
-          envVarKey: RENDER_EXTERNAL_URL
+        sync: false
     # Any path that is not a real file (/tasks, /calendar?...) gets index.html, and the
     # React router shows the page. Real files such as /assets/*.js are served as they are.
     routes:
