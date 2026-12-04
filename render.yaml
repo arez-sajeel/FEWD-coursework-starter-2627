@@ -19,9 +19,11 @@ services:
       # A random 256-bit value, generated once by Render and kept only there.
       - key: JWT_SECRET
         generateValue: true
-      # Number of proxies in front of the API; see "Deployment" in README.md.
+      # Number of proxies in front of the API: Cloudflare's edge and two of Render's own. With
+      # 1, req.ip was a Render internal 10.x address; with 2, a Cloudflare edge address; with 3,
+      # the client's. Found and checked on the live service; see "Deployment" in README.md.
       - key: TRUST_PROXY
-        value: "1"
+        value: "3"
       # The static site's public URL (no trailing slash), so CORS allows that origin only.
       # Entered in the dashboard: sync: false means the Blueprint never sets or overwrites it.
       - key: CORS_ORIGIN

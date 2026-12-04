@@ -206,6 +206,68 @@ To deploy:
    other service's **Environment**: the site's URL as the API's `CORS_ORIGIN`, and the API's URL
    (without `/api`) as the site's `API_URL`. Save, and deploy both services again.
 
+### Checks on the live deployment
+
+These were run with `curl` against the URLs in [Live demo](#live-demo) on 4 December 2026.
+The browser checks were done by hand.
+
+| Check | Result |
+|---|---|
+| `GET /api/tasks` with no token, and with a malformed token | 401 |
+| Demo login, then `GET /api/tasks` | 200: 12 tasks, 4 of each status, all with the same `userId` |
+| `GET /api/tasks` again with `If-None-Match` set to the list's ETag | 304 |
+| CORS preflight and request from the site's origin | `Access-Control-Allow-Origin` is the site's URL |
+| CORS preflight and request from `https://evil.example` | No `Access-Control-Allow-Origin`, so a browser on that origin cannot read the response |
+| `/`, `/login`, `/tasks?status=underway`, `/calendar`, `/board`, `/dashboard`, `/no-such-page` on the site | 200 with the app's HTML. The app shows its own 404 page for the last one |
+| The built `/assets/index-*.js` | 200 as `application/javascript`. A missing `/assets/*.js` gets a 404, not the HTML |
+| Built JavaScript | Contains the API's URL once. It contains no `localhost:3000` or `localhost:5173`, no development secret and no `JWT_SECRET`. The demo password appears once, in the login page's hint |
+| In a browser: demo login, refreshing on deep links, two-tab sync, `.ics` download | As expected |
+| Login rate limit keyed on the client's own address (`TRUST_PROXY=3`) | Yes; see below |
+
+**Login rate limit behind Render's proxies.** Requests reach the API through Cloudflare
+(responses carry `Server: cloudflare` and `CF-RAY`) and then Render's own proxies. Each proxy
+adds an address to `X-Forwarded-For`. `TRUST_PROXY` tells Express how many proxies to skip from
+the right to reach the client's address, which the login rate limit counts against.
+
+How the hop count was found: `req.ip` was identified on the live API at each setting.
+
+- Each rate-limited response's `RateLimit-Policy` header includes a partition key, `pk`. In
+  express-rate-limit 8, `pk` is the first 12 hex characters of the SHA-256 of the key it
+  counted against, base64-encoded. That key is `req.ip`.
+- Hashing an address the same way therefore shows whether `req.ip` was that address.
+- The client's public address came from Cloudflare's `/cdn-cgi/trace` on the API's hostname.
+- Other addresses were found by hashing every address in Cloudflare's published IPv4 ranges and
+  in the private ranges, and comparing.
+
+| `TRUST_PROXY` | What `req.ip` was | Effect on the login limit |
+|---|---|---|
+| 1 | One of three Render internal addresses (`10.x.x.x`) | Shared by everyone, and spread over three counters (no 429 after 14 attempts) |
+| 2 | A Cloudflare edge address, different on almost every request | Practically none: each attempt started a new count |
+| 3 | The client's public address | Counted per client |
+
+With `TRUST_PROXY=3` (4 December 2026, 4 failed logins from one machine):
+- `pk` matched the client's public address on all 4 attempts.
+- The remaining count went 9, 8, 7, 6.
+- 2 of the attempts carried a made-up `X-Forwarded-For` address. Cloudflare keeps such an entry
+  and adds the real address after it, so with the right count the made-up entry is never used.
+  It was not used: `pk` never matched it.
+
+So at this setting a client is counted by its own address and cannot choose another one.
+With the count one too high, the made-up entry would have become the key.
+
+Not verified:
+- **A second client.** A login from a second network (for example a phone on mobile data) was
+  not tried. That two clients get separate limits follows from each being counted by its own
+  address, but it was not observed.
+- **IPv6.** The test client used IPv4. A client on IPv6 is counted by its /56 network
+  (express-rate-limit's default); that path was not tested on the live API.
+- **The 429 at this setting.** The 429 on the 11th attempt was not re-run on the live API at
+  `TRUST_PROXY=3`. It is covered by the server tests and was checked against a local production
+  build.
+- **Future changes on Render's side.** The count depends on how many proxies Render puts in front
+  of the service, which Render could change. After such a change, the check above shows whether
+  `req.ip` is still the client's address. Scripts and raw output are not in the repository.
+
 ### Environment variables
 
 Nothing needs setting for local use. In deployment these apply (Render's values are in
@@ -216,7 +278,7 @@ Nothing needs setting for local use. In deployment these apply (Render's values 
 | `NODE_ENV` | server | `development` | Set `production` in deployment. The server then refuses to start without `JWT_SECRET` and `CORS_ORIGIN`, so no development default is used in production. (`test` is used by the test suite: in-memory databases, no login rate limit, no demo data) |
 | `JWT_SECRET` | server | A fixed development-only secret | **Required** when `NODE_ENV=production`. Use a long random string; changing it logs everyone out |
 | `CORS_ORIGIN` | server | `http://localhost:5173` | **Required** when `NODE_ENV=production`: the frontend's origin(s), comma-separated, e.g. `https://planner.example.com`. Browsers on any other origin cannot read the API's responses |
-| `TRUST_PROXY` | server | off | The number of reverse proxies in front of the API (`1`, `2`, ...; `true` means 1). Express then takes the client's address from `X-Forwarded-For`, so the login rate limit counts each client separately. Too low, and every client shares the proxy's address and one limit; too high, and a client can choose its own address by sending the header |
+| `TRUST_PROXY` | server | off | The number of reverse proxies in front of the API (`1`, `2`, ...; `true` means 1). Express then takes the client's address from `X-Forwarded-For`, so the login rate limit counts each client separately. Too low, and every client shares the proxy's address and one limit; too high, and a client can choose its own address by sending the header. On Render it is `3` (see [Checks on the live deployment](#checks-on-the-live-deployment)) |
 | `PORT` | server | `3000` | When the host assigns a port (Render does). A value that is not a port number (0 to 65535) falls back to 3000. The dev and preview proxies expect 3000 |
 | `VITE_API_URL` | frontend build | `/api` | When the API is on another origin: its full URL including `/api`, e.g. `https://planner-api.example.com/api`. Read at build time, so set it before `npm run build` |
 | `VITE_SHOW_DEMO_ACCOUNT` | frontend build | off | `true` shows the demo account's details on the login page of a production build (development always shows them). Read at build time |
